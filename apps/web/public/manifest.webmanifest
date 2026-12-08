@@ -1,0 +1,10 @@
+{
+  "name": "Alya Study Platform",
+  "short_name": "Alya Study",
+  "description": "A personal AI-powered learning companion",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0c1728",
+  "theme_color": "#0c1728",
+  "icons": []
+}

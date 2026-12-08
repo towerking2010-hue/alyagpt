@@ -1,0 +1,15 @@
+{
+  "name": "alya-study-platform",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/web",
+    "packages/shared"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @alya/web",
+    "build": "npm run build --workspace @alya/web",
+    "lint": "npm run lint --workspace @alya/web",
+    "typecheck": "npm run typecheck --workspace @alya/web"
+  }
+}

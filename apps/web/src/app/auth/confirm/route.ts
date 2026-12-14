@@ -5,10 +5,10 @@ const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 export async function GET(request: Request) {
-  const incoming = new URL(request.url);
+  const incoming = new globalThis.URL(request.url);
   const tokenHash = incoming.searchParams.get("token_hash");
   const type = incoming.searchParams.get("type") || "email";
-  if (!URL || !KEY || !tokenHash) return NextResponse.redirect(new URL("/login?error=confirmation", incoming.origin));
+  if (!URL || !KEY || !tokenHash) return NextResponse.redirect(new globalThis.URL("/login?error=confirmation", incoming.origin));
   try {
     const result = await fetch(URL + "/auth/v1/verify", {
       method:"POST",
@@ -18,8 +18,8 @@ export async function GET(request: Request) {
     });
     const data=await result.json().catch(()=>({}));
     if(!result.ok || !data.access_token || !data.refresh_token)
-      return NextResponse.redirect(new URL("/login?error=confirmation",incoming.origin));
-    const response=NextResponse.redirect(new URL("/",incoming.origin));
+      return NextResponse.redirect(new globalThis.URL("/login?error=confirmation",incoming.origin));
+    const response=NextResponse.redirect(new globalThis.URL("/",incoming.origin));
     const secure=process.env.NODE_ENV==="production";
     response.cookies.set("alya_access",data.access_token,{httpOnly:true,secure,sameSite:"lax",path:"/",maxAge:Math.min(Number(data.expires_in)||3600,3600)});
     response.cookies.set("alya_refresh",data.refresh_token,{httpOnly:true,secure,sameSite:"lax",path:"/",maxAge:60*60*24*30});
@@ -34,6 +34,6 @@ export async function GET(request: Request) {
     }
     return response;
   } catch {
-    return NextResponse.redirect(new URL("/login?error=confirmation",incoming.origin));
+    return NextResponse.redirect(new globalThis.URL("/login?error=confirmation",incoming.origin));
   }
 }

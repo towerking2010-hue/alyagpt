@@ -48,7 +48,7 @@ export async function POST(request: Request) {
     const password = typeof body.password === "string" ? body.password : "";
     if (!/^\S+@\S+\.\S+$/.test(email) || password.length < 8 || password.length > 128)
       return NextResponse.json({ error: "Enter a valid email and a password between 8 and 128 characters." }, { status: 400 });
-    const callback = new URL("/auth/confirm", process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin).toString();
+    const callback = new globalThis.URL("/auth/confirm", process.env.NEXT_PUBLIC_SITE_URL || new globalThis.URL(request.url).origin).toString();
     const endpoint = action === "signup" ? "/auth/v1/signup?redirect_to=" + encodeURIComponent(callback) : "/auth/v1/token?grant_type=password";
     const upstream = await fetch(URL + endpoint, {
       method: "POST",

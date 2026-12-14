@@ -11,6 +11,8 @@ export async function POST(request: Request) {
     const body = await request.json();
     const topic = typeof body.topic === "string" ? body.topic.trim() : "";
     const kind = body.kind === "flashcards" ? "flashcards" : "quiz";
+    const languages = ["English","Sinhala","Tamil","Japanese","Spanish","French","German","Hindi"];
+    const language = languages.includes(body.language) ? body.language : "English";
     if (!topic || topic.length > 5000) return NextResponse.json({ error: "Enter material up to 5,000 characters." }, { status: 400 });
     const base=process.env.AI_BASE_URL,key=process.env.AI_API_KEY,model=process.env.AI_MODEL;
     if (!base||!key||!model) return NextResponse.json({ error:"AI is not configured yet. Add a free provider endpoint, API key and model to Vercel." },{status:503});

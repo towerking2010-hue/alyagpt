@@ -67,7 +67,8 @@ export async function POST(request: Request) {
       fireworks: "https://api.fireworks.ai/inference/v1",
       xai: "https://api.x.ai/v1",
     };
-    const selected = body.provider && typeof body.provider === "object" ? body.provider : null;
+    const candidate = body.provider && typeof body.provider === "object" ? body.provider : null;
+    const selected = candidate && typeof candidate.apiKey === "string" && candidate.apiKey.trim() ? candidate : null;
     const providerId = selected && typeof selected.provider === "string" ? selected.provider : "";
     const base = selected ? providerIds[providerId] : process.env.AI_BASE_URL;
     const key = selected && typeof selected.apiKey === "string" ? selected.apiKey.trim() : process.env.AI_API_KEY;

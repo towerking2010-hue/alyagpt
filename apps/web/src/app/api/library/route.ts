@@ -106,7 +106,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const session = await requestUser(request);
   if (!session) return NextResponse.json({ error: "Sign in to manage saved study sets." }, { status: 401 });
-  const url = new URL(request.url);
+  const url = new globalThis.URL(request.url);
   const id = url.searchParams.get("id");
   if (!isUuid(id)) return NextResponse.json({ error: "A valid study-set ID is required." }, { status: 400 });
   try {

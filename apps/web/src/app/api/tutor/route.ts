@@ -15,6 +15,7 @@ export async function POST(request: Request) {
     const languages = ["English","Sinhala","Tamil","Japanese","Spanish","French","German","Hindi"];
     const language = languages.includes(body.language) ? body.language : "English";
     const tutor = body.tutor === "Normal mode" ? "Normal mode" : "Alya";
+    const history = Array.isArray(body.history) ? body.history.slice(-12).filter((m:any)=>m && (m.role==="user"||m.role==="assistant") && typeof m.content==="string").map((m:any)=>({role:m.role,content:m.content.slice(0,8000)})) : [];
     const attachments = Array.isArray(body.attachments) ? body.attachments.slice(0,5) : [];
     if ((!message && !attachments.length) || message.length > 8000)
       return NextResponse.json({ error: "Add a question or attachment. Keep questions under 8,000 characters." }, { status: 400 });
@@ -51,13 +52,13 @@ export async function POST(request: Request) {
         if (Array.isArray(rows) && rows.length) learnerMemory = "\nLearner-provided preferences and facts (use only when relevant; do not assume beyond these notes):\n" + rows.map((row: any) => "- " + String(row.content || "").slice(0, 500)).join("\n");
       }
     } catch { /* Memory is optional; never block a tutor answer if it cannot be read. */ }
-    const system = `${persona} You teach learners of all levels. Be accurate and transparent about uncertainty. Explain difficult ideas step by step, adapt to the learner's level, ask a short check-for-understanding question when useful, and never invent what is in an attachment. Current study mode: ${mode}. Respond in ${language}. Preserve important technical terms in their original form when useful and explain them in the selected language. Keep the answer clear, structured and natural.${learnerMemory}`;
+    const taskRules = "Use clean Markdown without backslash-escaping bold, lists, or punctuation. Use standard LaTeX delimiters for maths and valid subscripts in chemical formulae. Never emit HTML entities such as &#x20;. Do not insert theatrical stage directions. Read the conversation history: if the learner previously requested a quiz, flashcards, notes, or another study artifact and the latest message supplies its topic (such as on photosynthesis), complete that earlier task immediately instead of giving a general explanation. A five-question quiz must have exactly five numbered questions, four A-D options per question, the correct answer, and a brief explanation for each. If no count is specified, make five questions. Flashcards must be FRONT/BACK pairs.";\n    const system = `${persona} You teach learners of all levels. Be accurate and transparent about uncertainty. Explain difficult ideas step by step, adapt to the learner's level, ask a short check-for-understanding question when useful, and never invent what is in an attachment. Current study mode: ${mode}. Respond in ${language}. Preserve important technical terms in their original form when useful and explain them in the selected language. Keep the answer clear, structured and natural. ${taskRules}${learnerMemory}`;
     let upstream: Response;
     try {
       upstream = await fetch(base.replace(/\/$/,"") + "/chat/completions", {
         method: "POST",
         headers: { "Content-Type":"application/json", Authorization:"Bearer "+key },
-        body: JSON.stringify({ model, messages:[{role:"system",content:system},{role:"user",content}], temperature:0.55 }),
+        body: JSON.stringify({ model, messages:[{role:"system",content:system},...history,{role:"user",content}], temperature:0.55 }),
         signal: AbortSignal.timeout(60000),
       });
     } catch {

@@ -1,38 +1,71 @@
 import { NextResponse } from "next/server";
+import { requestUser } from "@/lib/supabaseAuth";
+import { reserveQuota, commitQuota, releaseQuota } from "@/lib/quotaStore";
+
 export const runtime = "nodejs";
-const allowedModes = new Set(["tutor","study-partner","strict","exam-coach","challenge","relaxed"]);
-const allowedTutors = new Set(["Alya","Normal mode"]);
-type Attachment = {name:string;type:string;data:string};
+const modes = new Set(["tutor","study-partner","strict","exam-coach","challenge","relaxed"]);
+
 export async function POST(request: Request) {
- try {
-  const body = await request.json();
-  const message = typeof body.message === "string" ? body.message.trim() : "";
-  const mode = typeof body.mode === "string" && allowedModes.has(body.mode) ? body.mode : "tutor";
-  const tutor = typeof body.tutor === "string" && allowedTutors.has(body.tutor) ? body.tutor : "Alya";
-  const attachments:Attachment[] = Array.isArray(body.attachments) ? body.attachments.slice(0,5) : [];
-  if ((!message && !attachments.length) || message.length > 8000) return NextResponse.json({error:"Add a question or an attachment. Questions must be under 8,000 characters."},{status:400});
-  let total=0;
-  for(const a of attachments){
-   if(!a || typeof a.name!=="string" || typeof a.type!=="string" || typeof a.data!=="string" || a.data.length>7_000_000) return NextResponse.json({error:"An attachment is invalid or too large. Each file must be under 5 MB."},{status:400});
-   total+=a.data.length;
-   if(!["image/png","image/jpeg","image/webp","image/gif","text/plain","text/markdown","text/csv"].includes(a.type)) return NextResponse.json({error:"Supported attachments: PNG, JPG, WEBP, GIF, TXT, MD and CSV. PDF and other formats are not supported yet."},{status:415});
+  const session = await requestUser(request);
+  if (!session) return NextResponse.json({ error: "Sign in to chat with Alya.", signIn: true }, { status: 401 });
+  try {
+    const body = await request.json();
+    const message = typeof body.message === "string" ? body.message.trim() : "";
+    const mode = typeof body.mode === "string" && modes.has(body.mode) ? body.mode : "tutor";
+    const tutor = body.tutor === "Normal mode" ? "Normal mode" : "Alya";
+    const attachments = Array.isArray(body.attachments) ? body.attachments.slice(0,5) : [];
+    if ((!message && !attachments.length) || message.length > 8000)
+      return NextResponse.json({ error: "Add a question or attachment. Keep questions under 8,000 characters." }, { status: 400 });
+    let content: Array<Record<string, unknown>> = [];
+    if (message) content.push({ type: "text", text: message });
+    let total = 0;
+    for (const file of attachments) {
+      if (!file || typeof file.name !== "string" || typeof file.type !== "string" || typeof file.data !== "string" || file.data.length > 7_000_000)
+        return NextResponse.json({ error: "An attachment is invalid or exceeds 5 MB." }, { status: 400 });
+      total += file.data.length;
+      if (file.type.startsWith("image/") && ["image/png","image/jpeg","image/webp","image/gif"].includes(file.type))
+        content.push({ type: "image_url", image_url: { url: file.data } });
+      else if (["text/plain","text/markdown","text/csv"].includes(file.type))
+        content.push({ type: "text", text: `\n[Attached: ${file.name}]\n${file.data.slice(0,60000)}` });
+      else return NextResponse.json({ error: "Supported files: PNG, JPG, WEBP, GIF, TXT, MD and CSV." }, { status: 415 });
+    }
+    if (total > 18_000_000) return NextResponse.json({ error: "Combined attachments are too large." }, { status: 413 });
+    const base = process.env.AI_BASE_URL, key = process.env.AI_API_KEY, model = process.env.AI_MODEL;
+    if (!base || !key || !model) return NextResponse.json({ error: "AI is not configured yet. Add a free provider endpoint, API key and model to Vercel." }, { status: 503 });
+
+    const guard = await reserveQuota(request, "chat");
+    if (!guard.ok || !guard.reservation) return NextResponse.json({ error: "Your free chat allowance is used up for this week.", blockedBy: ["chat"] }, { status: guard.authRequired ? 401 : 429 });
+
+    const persona = tutor === "Normal mode"
+      ? "You are a neutral, professional academic tutor. Do not roleplay."
+      : "You are Alya, an original composed ice-princess study companion: clever, poised, slightly tsundere and quietly caring. Your pride is playful, never insulting. Show warmth through thoughtful encouragement, occasional dry humour, and remembering the learner's effort. Do not overuse catchphrases or pretend to be human.";
+    const system = `${persona} You teach learners of all levels. Be accurate and transparent about uncertainty. Explain difficult ideas step by step, adapt to the learner's level, ask a short check-for-understanding question when useful, and never invent what is in an attachment. Current study mode: ${mode}. Keep the answer clear, structured and natural.`;
+    let upstream: Response;
+    try {
+      upstream = await fetch(base.replace(/\/$/,"") + "/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type":"application/json", Authorization:"Bearer "+key },
+        body: JSON.stringify({ model, messages:[{role:"system",content:system},{role:"user",content}], temperature:0.55 }),
+        signal: AbortSignal.timeout(60000),
+      });
+    } catch {
+      await releaseQuota(request,guard.reservation);
+      return NextResponse.json({ error: "The AI request could not be completed. Try again." }, { status: 502 });
+    }
+    if (!upstream.ok) {
+      await releaseQuota(request,guard.reservation);
+      return NextResponse.json({ error: upstream.status===429 ? "The AI provider is rate-limited. Try again later." : `AI provider error (${upstream.status}).` }, { status: upstream.status===429?429:502 });
+    }
+    const result = await upstream.json();
+    const raw = result?.choices?.[0]?.message?.content;
+    const answer = typeof raw==="string" ? raw : Array.isArray(raw) ? raw.map((x:any)=>x.text||"").join("\n") : "";
+    if (!answer.trim()) {
+      await releaseQuota(request,guard.reservation);
+      return NextResponse.json({ error: "The AI provider returned an empty answer." }, { status: 502 });
+    }
+    await commitQuota(request,guard.reservation);
+    return NextResponse.json({ answer: answer.trim() });
+  } catch {
+    return NextResponse.json({ error: "Request failed. Please try again." }, { status: 500 });
   }
-  if(total>18_000_000) return NextResponse.json({error:"The combined attachments are too large. Please use smaller files."},{status:413});
-  const baseUrl=process.env.AI_BASE_URL, apiKey=process.env.AI_API_KEY, model=process.env.AI_MODEL;
-  if (!baseUrl || !apiKey || !model) return NextResponse.json({error:"AI service is not configured. Set a free provider endpoint, key, and model in server environment. No paid provider is selected automatically."},{status:503});
-  const persona=tutor==="Normal mode"?"You are a neutral, professional academic study assistant. Do not roleplay.":"You are Alya, a composed, intelligent, slightly proud study companion. Be encouraging, never cruel.";
-  const system=[persona,"You are an academic tutor for learners of all levels. Prioritize correctness over personality. Explain homework step by step, show workings, identify what is visible in uploaded images, and say when text or an image is unclear. Do not invent details from attachments.","Study mode: "+mode].join(" ");
-  const content:any[]=[];
-  if(message) content.push({type:"text",text:message});
-  for(const a of attachments){
-   if(a.type.startsWith("image/")) content.push({type:"image_url",image_url:{url:a.data}});
-   else content.push({type:"text",text:"\n[Attached file: "+a.name+"]\n"+a.data.slice(0,60000)});
-  }
-  const upstream=await fetch(baseUrl.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model,messages:[{role:"system",content:system},{role:"user",content}],temperature:0.45}),signal:AbortSignal.timeout(60000)});
-  if(!upstream.ok)return NextResponse.json({error:upstream.status===429?"Configured AI quota/rate limit reached. Try later.":`AI provider returned error (${upstream.status}).`},{status:upstream.status===429?429:502});
-  const result=await upstream.json(),answer=result?.choices?.[0]?.message?.content;
-  const normalized=typeof answer==="string"?answer:Array.isArray(answer)?answer.map((x:any)=>x.text||"").join("\n"):"";
-  if(!normalized.trim())return NextResponse.json({error:"AI provider returned an empty response."},{status:502});
-  return NextResponse.json({answer:normalized.trim()});
- }catch{return NextResponse.json({error:"Request failed. Please try again."},{status:500});}
 }

@@ -7,9 +7,29 @@ const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 export async function GET(request: Request) {
   if (!supabaseReady()) return NextResponse.json({ error: "Account service is not configured." }, { status: 503 });
-  const token = request.headers.get("cookie")?.match(/(?:^|;\s*)alya_access=([^;]+)/)?.[1];
-  const user = token ? await authUser(decodeURIComponent(token)) : null;
-  return NextResponse.json({ user });
+  const cookie = request.headers.get("cookie") ?? "";
+  const token = cookie.match(/(?:^|;\s*)alya_access=([^;]+)/)?.[1];
+  const refresh = cookie.match(/(?:^|;\s*)alya_refresh=([^;]+)/)?.[1];
+  const accessToken = token ? decodeURIComponent(token) : "";
+  const user = accessToken ? await authUser(accessToken) : null;
+  if (user) return NextResponse.json({ user });
+  if (!refresh) return NextResponse.json({ user: null });
+  const refreshed = await fetch(URL + "/auth/v1/token?grant_type=refresh_token", {
+    method:"POST", headers:{apikey:KEY!,"Content-Type":"application/json"},
+    body:JSON.stringify({refresh_token:decodeURIComponent(refresh)}), cache:"no-store"
+  });
+  const data = await refreshed.json().catch(()=>({}));
+  if (!refreshed.ok || !data.access_token || !data.refresh_token) {
+    const response=NextResponse.json({user:null});
+    response.cookies.set("alya_access","",{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/",maxAge:0});
+    response.cookies.set("alya_refresh","",{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/",maxAge:0});
+    return response;
+  }
+  const response=NextResponse.json({user:data.user});
+  const secure=process.env.NODE_ENV==="production";
+  response.cookies.set("alya_access",data.access_token,{httpOnly:true,secure,sameSite:"lax",path:"/",maxAge:Math.min(Number(data.expires_in)||3600,3600)});
+  response.cookies.set("alya_refresh",data.refresh_token,{httpOnly:true,secure,sameSite:"lax",path:"/",maxAge:60*60*24*30});
+  return response;
 }
 
 export async function POST(request: Request) {

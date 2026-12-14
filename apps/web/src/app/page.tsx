@@ -13,7 +13,7 @@ const modes=["Tutor","Study partner","Strict","Exam coach","Challenge","Relaxed"
 const tutors=["Alya","Normal mode"];
 const key="alya.study.v1";
 const uid=()=>crypto.randomUUID();
-function cleanMarkdown(value:string){return value.replace(/\\\\([*_`])/g,"$1").replace(/&#x20;/gi," ").replace(/&nbsp;/gi," ");}
+function cleanMarkdown(value:string){return value.replace(/\\([*_`])/g,"$1").replace(/&#x20;/gi," ").replace(/&nbsp;/gi," ");}
 const stamp=()=>new Date().toISOString();
 export default function Home(){
  const [chats,setChats]=useState<Chat[]>([]),[active,setActive]=useState(""),[text,setText]=useState(""),[mode,setMode]=useState("Tutor"),[tutor,setTutor]=useState("Alya"),[language,setLanguage]=useState("English"),[usage,setUsage]=useState<Record<string,{used:number;limit:number}>|null>(null),[usageLoading,setUsageLoading]=useState(false);

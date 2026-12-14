@@ -1,0 +1,51 @@
+import { NextResponse } from "next/server";
+import { authUser, supabaseReady } from "@/lib/supabaseAuth";
+
+export const runtime = "nodejs";
+const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+export async function GET(request: Request) {
+  if (!supabaseReady()) return NextResponse.json({ error: "Account service is not configured." }, { status: 503 });
+  const token = request.headers.get("cookie")?.match(/(?:^|;\s*)alya_access=([^;]+)/)?.[1];
+  const user = token ? await authUser(decodeURIComponent(token)) : null;
+  return NextResponse.json({ user });
+}
+
+export async function POST(request: Request) {
+  if (!URL || !KEY) return NextResponse.json({ error: "Account service is not configured." }, { status: 503 });
+  try {
+    const body = await request.json();
+    const action = body.action;
+    if (action === "signout") {
+      const response = NextResponse.json({ ok: true });
+      response.cookies.set("alya_access", "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
+      response.cookies.set("alya_refresh", "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
+      return response;
+    }
+    if (action !== "signup" && action !== "signin") return NextResponse.json({ error: "Unsupported account action." }, { status: 400 });
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    if (!/^\S+@\S+\.\S+$/.test(email) || password.length < 8 || password.length > 128)
+      return NextResponse.json({ error: "Enter a valid email and a password between 8 and 128 characters." }, { status: 400 });
+    const endpoint = action === "signup" ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password";
+    const upstream = await fetch(URL + endpoint, {
+      method: "POST",
+      headers: { apikey: KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, ...(action === "signup" ? { data: { display_name: String(body.name || "").slice(0, 80) } } : {}) }),
+      cache: "no-store",
+    });
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) return NextResponse.json({ error: data.msg || data.message || data.error_description || "Unable to authenticate. Check your details and try again." }, { status: upstream.status });
+    if (!data.access_token || !data.refresh_token) {
+      return NextResponse.json({ ok: true, requiresEmailConfirmation: action === "signup", message: "Check your email to confirm your account, then sign in." });
+    }
+    const response = NextResponse.json({ ok: true, user: data.user });
+    const secure = process.env.NODE_ENV === "production";
+    response.cookies.set("alya_access", data.access_token, { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: Math.min(Number(data.expires_in) || 3600, 3600) });
+    response.cookies.set("alya_refresh", data.refresh_token, { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30 });
+    return response;
+  } catch {
+    return NextResponse.json({ error: "Account request failed. Please try again." }, { status: 500 });
+  }
+}

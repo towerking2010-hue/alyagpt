@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     const teasing = allowedLevels.includes(prefs.teasing) ? prefs.teasing : "Light";
     const warmth = allowedWarmth.includes(prefs.warmth) ? prefs.warmth : "Warm";
     const detail = allowedDetail.includes(prefs.detail) ? prefs.detail : "Balanced";
-    const nickname = typeof prefs.nickname === "string" ? prefs.nickname.replace(/[<>\\r\\n]/g,"").slice(0,32) : "";
+    const nickname = typeof prefs.nickname === "string" ? prefs.nickname.replace(/[<>\r\n]/g,"").slice(0,32) : "";
     const useEmojis = prefs.useEmojis === true;
     const history = Array.isArray(body.history) ? body.history.slice(-12).filter((m:any)=>m && (m.role==="user"||m.role==="assistant") && typeof m.content==="string").map((m:any)=>({role:m.role,content:m.content.slice(0,8000)})) : [];
     const attachments = Array.isArray(body.attachments) ? body.attachments.slice(0,5) : [];

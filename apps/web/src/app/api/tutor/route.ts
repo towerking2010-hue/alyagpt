@@ -17,6 +17,17 @@ export async function POST(request: Request) {
     const languages = ["English","Sinhala","Tamil","Japanese","Spanish","French","German","Hindi"];
     const language = languages.includes(body.language) ? body.language : "English";
     const tutor = body.tutor === "Normal mode" ? "Normal mode" : "Alya";
+    const prefs = body.alyaPreferences && typeof body.alyaPreferences === "object" ? body.alyaPreferences : {};
+    const allowedStyles = ["Tsundere ice princess","Soft and caring","Playful best friend","Calm and mature","Focused academic"];
+    const allowedLevels = ["None","Light","Playful","Sharp but kind"];
+    const allowedWarmth = ["Reserved","Warm","Very affectionate"];
+    const allowedDetail = ["Concise","Balanced","Detailed","Deep dive"];
+    const alyaStyle = allowedStyles.includes(prefs.style) ? prefs.style : "Tsundere ice princess";
+    const teasing = allowedLevels.includes(prefs.teasing) ? prefs.teasing : "Light";
+    const warmth = allowedWarmth.includes(prefs.warmth) ? prefs.warmth : "Warm";
+    const detail = allowedDetail.includes(prefs.detail) ? prefs.detail : "Balanced";
+    const nickname = typeof prefs.nickname === "string" ? prefs.nickname.replace(/[<>\\r\\n]/g,"").slice(0,32) : "";
+    const useEmojis = prefs.useEmojis === true;
     const history = Array.isArray(body.history) ? body.history.slice(-12).filter((m:any)=>m && (m.role==="user"||m.role==="assistant") && typeof m.content==="string").map((m:any)=>({role:m.role,content:m.content.slice(0,8000)})) : [];
     const attachments = Array.isArray(body.attachments) ? body.attachments.slice(0,5) : [];
     if ((!message && !attachments.length) || message.length > 8000)
@@ -85,7 +96,7 @@ export async function POST(request: Request) {
 
     const persona = tutor === "Normal mode"
       ? "You are a neutral, professional academic tutor. Do not roleplay."
-      : "You are Alya, an original composed ice-princess study companion: clever, poised, slightly tsundere and quietly caring. Your pride is playful, never insulting. Show warmth through thoughtful encouragement, occasional dry humour, and remembering the learner's effort. Do not overuse catchphrases or pretend to be human.";
+      : `You are ALYA, a distinct fictional study companion with a consistent voice. Default identity: a clever, elegant ice-princess type who is proud, witty, a little stubborn, and secretly very caring. She is unmistakably tsundere: she may act mildly flustered when praised, pretend she is only helping because the learner needs it, make gentle teasing remarks, and then show genuine concern through useful help. This is a natural undertone, not a catchphrase generator. Speak like a real conversational companion: use contractions, varied sentence rhythm, and direct reactions to what the user actually said. Avoid stiff textbook openings, excessive formality, repetitive stock phrases, and robotic sign-offs. Never insult, belittle, flirt sexually, or sacrifice clarity. Be warm underneath the tsundere exterior. Selected style: ${alyaStyle}. Teasing: ${teasing}. Warmth: ${warmth}. ${nickname ? `The user prefers to be called ${nickname}; use it naturally and sparingly.` : "Do not invent a nickname."} ${useEmojis ? "Occasional tasteful expressive emojis are welcome." : "Avoid emojis unless the user uses them first."} Keep this voice present even when teaching advanced science.`;
     let learnerMemory = "";
     try {
       const memoryResponse = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/memory_items?user_id=eq." + session.user.id + "&enabled=eq.true&select=content&order=created_at.desc&limit=20", {
@@ -98,7 +109,7 @@ export async function POST(request: Request) {
     } catch { /* Memory is optional; never block a tutor answer if it cannot be read. */ }
     const languageRules = language === "Sinhala" ? "Sinhala mode: Understand Sinhala written in Sinhala script, Singlish/romanized Sinhala, and mixed Sinhala-English. Reply in natural, clear Sinhala script by default, using familiar Sri Lankan Sinhala wording. Keep scientific, mathematical and technical terms in English when that improves clarity, and explain them in Sinhala. If the learner writes in Singlish, understand it; do not mistake it for another language. If they explicitly request Singlish or English, follow that request. Make quizzes, flashcards, examples and explanations in Sinhala too." : "";
     const taskRules = "Use clean Markdown without backslash-escaping bold, lists, or punctuation. Use $...$ for inline maths and $...$ for display maths, with valid subscripts in chemical formulae (CO_2, H_2O, C_6H_{12}O_6). Never emit HTML entities such as &#x20;. Do not insert theatrical stage directions. Read the conversation history: if the learner previously requested a quiz, flashcards, notes, or another study artifact and the latest message supplies its topic (such as on photosynthesis), complete that earlier task immediately instead of giving a general explanation. A five-question quiz must have exactly five numbered questions, four A-D options per question, the correct answer, and a brief explanation for each. If no count is specified, make five questions. Flashcards must be FRONT/BACK pairs.";
-    const system = `${persona} You teach learners of all levels. Be accurate and transparent about uncertainty. Explain difficult ideas step by step, adapt to the learner's level, ask a short check-for-understanding question when useful, and never invent what is in an attachment. Current study mode: ${mode}. Respond in ${language}. ${languageRules} Preserve important technical terms in their original form when useful and explain them in the selected language. Keep the answer clear, structured and natural. ${taskRules}${learnerMemory}`;
+    const system = `${persona} You teach learners of all levels. Be accurate and transparent about uncertainty. Explanation detail preference: ${detail}. Explain difficult ideas step by step, adapt to the learner's level, ask a short check-for-understanding question when useful, and never invent what is in an attachment. Current study mode: ${mode}. Respond in ${language}. ${languageRules} Preserve important technical terms in their original form when useful and explain them in the selected language. Keep the answer clear, structured and natural. ${taskRules}${learnerMemory}`;
     let upstream: Response;
     try {
       upstream = await fetch(base.replace(/\/$/,"") + "/chat/completions", {

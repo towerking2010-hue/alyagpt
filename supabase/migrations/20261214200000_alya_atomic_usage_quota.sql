@@ -15,7 +15,6 @@ begin
   insert into public.ai_usage_reservations(user_id,feature,units,status,expires_at) values(v_user,p_feature,1,'pending',now()+interval '10 minutes') returning id into v_id;
   return v_id;
 end; $$;
-
 create or replace function public.commit_ai_usage(p_reservation_id uuid)
 returns boolean language plpgsql security definer set search_path = public, auth as $$
 declare v_row public.ai_usage_reservations%rowtype;
@@ -27,7 +26,6 @@ begin
   update public.ai_usage_reservations set status='committed',committed_at=now() where id=v_row.id;
   return true;
 end; $$;
-
 create or replace function public.release_ai_usage(p_reservation_id uuid)
 returns boolean language plpgsql security definer set search_path = public, auth as $$
 begin
@@ -35,7 +33,6 @@ begin
   update public.ai_usage_reservations set status='released' where id=p_reservation_id and user_id=auth.uid() and status='pending';
   return found;
 end; $$;
-
 create or replace function public.get_ai_usage_summary()
 returns jsonb language plpgsql security definer set search_path = public, auth as $$
 declare v_user uuid := auth.uid();
@@ -46,8 +43,7 @@ begin
     'video',jsonb_build_object('used',coalesce((select sum(units) from public.ai_usage where user_id=v_user and feature='video' and created_at>=now()-interval '7 days'),0),'limit',3),
     'quiz',jsonb_build_object('used',coalesce((select sum(units) from public.ai_usage where user_id=v_user and feature='quiz' and created_at>=now()-interval '7 days'),0),'limit',5),
     'flashcards',jsonb_build_object('used',coalesce((select sum(units) from public.ai_usage where user_id=v_user and feature='flashcards' and created_at>=now()-interval '7 days'),0),'limit',5),
-    'callMinutes',jsonb_build_object('used',coalesce((select sum(units) from public.ai_usage where user_id=v_user and feature='callMinutes' and created_at>=now()-interval '7 days'),0),'limit',10)
-  );
+    'callMinutes',jsonb_build_object('used',coalesce((select sum(units) from public.ai_usage where user_id=v_user and feature='callMinutes' and created_at>=now()-interval '7 days'),0),'limit',10));
 end; $$;
 revoke all on function public.reserve_ai_usage(text) from public,anon;
 revoke all on function public.commit_ai_usage(uuid) from public,anon;

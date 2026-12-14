@@ -124,7 +124,8 @@ export async function POST(request: Request) {
     }
     if (!upstream.ok) {
       if (reservation) await releaseQuota(request,reservation);
-      return NextResponse.json({ error: upstream.status===429 ? "The AI provider is rate-limited. Try again later." : `AI provider error (${upstream.status}).` }, { status: upstream.status===429?429:502 });
+      const providerError = upstream.status===429 ? "Alya’s AI provider is rate-limited. Try again shortly." : upstream.status===503 || upstream.status===502 ? "Alya’s AI service is temporarily unavailable. Please try again in a moment, or switch providers in Account settings." : `Alya’s AI provider returned an error (${upstream.status}). Check the selected model and API key in Account settings.`;
+      return NextResponse.json({ error: providerError }, { status: upstream.status===429?429:502 });
     }
     const result = await upstream.json();
     const raw = result?.choices?.[0]?.message?.content;

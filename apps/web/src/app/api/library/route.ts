@@ -108,16 +108,17 @@ export async function DELETE(request: Request) {
   if (!session) return NextResponse.json({ error: "Sign in to manage saved study sets." }, { status: 401 });
   const url = new globalThis.URL(request.url);
   const id = url.searchParams.get("id");
-  if (!isUuid(id)) return NextResponse.json({ error: "A valid study-set ID is required." }, { status: 400 });
+  const resource = url.searchParams.get("resource") === "note" ? "notes" : "study_sets";
+  if (!isUuid(id)) return NextResponse.json({ error: "A valid item ID is required." }, { status: 400 });
   try {
-    const response = await fetch(`${URL}/rest/v1/study_sets?id=eq.${id}&user_id=eq.${session.user.id}`, {
+    const response = await fetch(`${URL}/rest/v1/${resource}?id=eq.${id}&user_id=eq.${session.user.id}`, {
       method: "DELETE",
       headers: { apikey: KEY!, Authorization: "Bearer " + session.accessToken, Prefer: "return=minimal" },
       cache: "no-store",
     });
-    if (!response.ok) return NextResponse.json({ error: "Could not delete this study set." }, { status: 502 });
+    if (!response.ok) return NextResponse.json({ error: "Could not delete this saved item." }, { status: 502 });
     return NextResponse.json({ ok: true });
   } catch {
-    return NextResponse.json({ error: "Could not delete this study set." }, { status: 502 });
+    return NextResponse.json({ error: "Could not delete this saved item." }, { status: 502 });
   }
 }

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { requestUser } from "@/lib/supabaseAuth";
 import { reserveQuota, commitQuota, releaseQuota } from "@/lib/quotaStore";
+import * as mammoth from "mammoth";
+import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 
 export const runtime = "nodejs";
 const modes = new Set(["tutor","study-partner","strict","exam-coach","challenge","relaxed"]);
@@ -30,7 +32,27 @@ export async function POST(request: Request) {
         content.push({ type: "image_url", image_url: { url: file.data } });
       else if (["text/plain","text/markdown","text/csv"].includes(file.type))
         content.push({ type: "text", text: `\n[Attached: ${file.name}]\n${file.data.slice(0,60000)}` });
-      else return NextResponse.json({ error: "Supported files: PNG, JPG, WEBP, GIF, TXT, MD and CSV." }, { status: 415 });
+      else if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+        const encoded = file.data.includes(",") ? file.data.split(",").pop()! : file.data;
+        const bytes = Uint8Array.from(Buffer.from(encoded, "base64"));
+        const document = await pdfjs.getDocument({ data: bytes, useSystemFonts: true }).promise;
+        const pages: string[] = [];
+        for (let pageNumber = 1; pageNumber <= Math.min(document.numPages, 40); pageNumber++) {
+          const page = await document.getPage(pageNumber);
+          const textContent = await page.getTextContent();
+          pages.push(textContent.items.map((item: any) => typeof item.str === "string" ? item.str : "").join(" "));
+        }
+        const extracted = pages.join("\n").trim();
+        if (!extracted) return NextResponse.json({ error: `${file.name} has no selectable text. Scanned PDFs need OCR and are not supported yet.` }, { status: 422 });
+        content.push({ type: "text", text: `\n[Extracted PDF: ${file.name}]\n${extracted.slice(0,100000)}` });
+      }
+      else if (file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || file.name.toLowerCase().endsWith(".docx")) {
+        const encoded = file.data.includes(",") ? file.data.split(",").pop()! : file.data;
+        const extracted = await mammoth.extractRawText({ buffer: Buffer.from(encoded, "base64") });
+        if (!extracted.value.trim()) return NextResponse.json({ error: `${file.name} contains no extractable text.` }, { status: 422 });
+        content.push({ type: "text", text: `\n[Extracted Word document: ${file.name}]\n${extracted.value.slice(0,100000)}` });
+      }
+      else return NextResponse.json({ error: "Supported files: PNG, JPG, WEBP, GIF, TXT, MD, CSV, PDF and DOCX." }, { status: 415 });
     }
     if (total > 18_000_000) return NextResponse.json({ error: "Combined attachments are too large." }, { status: 413 });
     const base = process.env.AI_BASE_URL, key = process.env.AI_API_KEY, model = process.env.AI_MODEL;

@@ -39,7 +39,17 @@ export async function POST(request: Request) {
     const persona = tutor === "Normal mode"
       ? "You are a neutral, professional academic tutor. Do not roleplay."
       : "You are Alya, an original composed ice-princess study companion: clever, poised, slightly tsundere and quietly caring. Your pride is playful, never insulting. Show warmth through thoughtful encouragement, occasional dry humour, and remembering the learner's effort. Do not overuse catchphrases or pretend to be human.";
-    const system = `${persona} You teach learners of all levels. Be accurate and transparent about uncertainty. Explain difficult ideas step by step, adapt to the learner's level, ask a short check-for-understanding question when useful, and never invent what is in an attachment. Current study mode: ${mode}. Keep the answer clear, structured and natural.`;
+    let learnerMemory = "";
+    try {
+      const memoryResponse = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/memory_items?user_id=eq." + session.user.id + "&enabled=eq.true&select=content&order=created_at.desc&limit=20", {
+        headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, Authorization: "Bearer " + session.accessToken }, cache: "no-store",
+      });
+      if (memoryResponse.ok) {
+        const rows = await memoryResponse.json();
+        if (Array.isArray(rows) && rows.length) learnerMemory = "\nLearner-provided preferences and facts (use only when relevant; do not assume beyond these notes):\n" + rows.map((row: any) => "- " + String(row.content || "").slice(0, 500)).join("\n");
+      }
+    } catch { /* Memory is optional; never block a tutor answer if it cannot be read. */ }
+    const system = `${persona} You teach learners of all levels. Be accurate and transparent about uncertainty. Explain difficult ideas step by step, adapt to the learner's level, ask a short check-for-understanding question when useful, and never invent what is in an attachment. Current study mode: ${mode}. Keep the answer clear, structured and natural.${learnerMemory}`;
     let upstream: Response;
     try {
       upstream = await fetch(base.replace(/\/$/,"") + "/chat/completions", {

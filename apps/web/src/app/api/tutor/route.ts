@@ -12,6 +12,8 @@ export async function POST(request: Request) {
     const body = await request.json();
     const message = typeof body.message === "string" ? body.message.trim() : "";
     const mode = typeof body.mode === "string" && modes.has(body.mode) ? body.mode : "tutor";
+    const languages = ["English","Sinhala","Tamil","Japanese","Spanish","French","German","Hindi"];
+    const language = languages.includes(body.language) ? body.language : "English";
     const tutor = body.tutor === "Normal mode" ? "Normal mode" : "Alya";
     const attachments = Array.isArray(body.attachments) ? body.attachments.slice(0,5) : [];
     if ((!message && !attachments.length) || message.length > 8000)
@@ -49,7 +51,7 @@ export async function POST(request: Request) {
         if (Array.isArray(rows) && rows.length) learnerMemory = "\nLearner-provided preferences and facts (use only when relevant; do not assume beyond these notes):\n" + rows.map((row: any) => "- " + String(row.content || "").slice(0, 500)).join("\n");
       }
     } catch { /* Memory is optional; never block a tutor answer if it cannot be read. */ }
-    const system = `${persona} You teach learners of all levels. Be accurate and transparent about uncertainty. Explain difficult ideas step by step, adapt to the learner's level, ask a short check-for-understanding question when useful, and never invent what is in an attachment. Current study mode: ${mode}. Keep the answer clear, structured and natural.${learnerMemory}`;
+    const system = `${persona} You teach learners of all levels. Be accurate and transparent about uncertainty. Explain difficult ideas step by step, adapt to the learner's level, ask a short check-for-understanding question when useful, and never invent what is in an attachment. Current study mode: ${mode}. Respond in ${language}. Preserve important technical terms in their original form when useful and explain them in the selected language. Keep the answer clear, structured and natural.${learnerMemory}`;
     let upstream: Response;
     try {
       upstream = await fetch(base.replace(/\/$/,"") + "/chat/completions", {

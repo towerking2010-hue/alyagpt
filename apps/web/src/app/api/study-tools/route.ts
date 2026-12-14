@@ -23,7 +23,7 @@ export async function POST(request: Request) {
       : 'Return only JSON: {"title":"...","cards":[{"front":"...","back":"..."}]}. Make 12 useful flashcards.';
     let response:Response;
     try {
-      response=await fetch(base.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify({model,temperature:0.25,response_format:{type:"json_object"},messages:[{role:"system",content:"You are an accurate educational assessment designer. "+schema},{role:"user",content:"Create "+kind+" from this material:\n"+topic}]}),signal:AbortSignal.timeout(60000)});
+      response=await fetch(base.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify({model,temperature:0.25,response_format:{type:"json_object"},messages:[{role:"system",content:"You are an accurate educational assessment designer. Respond in "+language+". If Sinhala, use natural Sri Lankan Sinhala script, understand Singlish/romanized Sinhala and mixed Sinhala-English, and write quiz questions, choices, explanations, and flashcards in Sinhala. Keep technical terms in English where clearer. "+schema},{role:"user",content:"Create "+kind+" from this material:\n"+topic}]}),signal:AbortSignal.timeout(60000)});
     } catch { await releaseQuota(request,guard.reservation); return NextResponse.json({error:"The AI request could not be completed."},{status:502}); }
     if(!response.ok){await releaseQuota(request,guard.reservation);return NextResponse.json({error:"The AI provider could not generate this set."},{status:502});}
     const data=await response.json();let raw=data?.choices?.[0]?.message?.content;

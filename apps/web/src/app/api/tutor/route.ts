@@ -55,8 +55,25 @@ export async function POST(request: Request) {
       else return NextResponse.json({ error: "Supported files: PNG, JPG, WEBP, GIF, TXT, MD, CSV, PDF and DOCX." }, { status: 415 });
     }
     if (total > 18_000_000) return NextResponse.json({ error: "Combined attachments are too large." }, { status: 413 });
-    const base = process.env.AI_BASE_URL, key = process.env.AI_API_KEY, model = process.env.AI_MODEL;
-    if (!base || !key || !model) return NextResponse.json({ error: "AI is not configured yet. Add a free provider endpoint, API key and model to Vercel." }, { status: 503 });
+    const providerIds: Record<string,string> = {
+      gemini: "https://generativelanguage.googleapis.com/v1beta/openai",
+      openai: "https://api.openai.com/v1",
+      openrouter: "https://openrouter.ai/api/v1",
+      groq: "https://api.groq.com/openai/v1",
+      together: "https://api.together.xyz/v1",
+      deepseek: "https://api.deepseek.com/v1",
+      mistral: "https://api.mistral.ai/v1",
+      cerebras: "https://api.cerebras.ai/v1",
+      fireworks: "https://api.fireworks.ai/inference/v1",
+      xai: "https://api.x.ai/v1",
+    };
+    const selected = body.provider && typeof body.provider === "object" ? body.provider : null;
+    const providerId = selected && typeof selected.provider === "string" ? selected.provider : "";
+    const base = selected ? providerIds[providerId] : process.env.AI_BASE_URL;
+    const key = selected && typeof selected.apiKey === "string" ? selected.apiKey.trim() : process.env.AI_API_KEY;
+    const model = selected && typeof selected.model === "string" ? selected.model.trim() : process.env.AI_MODEL;
+    if (!base || !key || !model || key.length > 500 || model.length > 160)
+      return NextResponse.json({ error: "Choose a supported provider and enter a valid API key and model ID." }, { status: 400 });
 
     const guard = await reserveQuota(request, "chat");
     if (!guard.ok || !guard.reservation) return NextResponse.json({ error: "Your free chat allowance is used up for this week.", blockedBy: ["chat"] }, { status: guard.authRequired ? 401 : 429 });

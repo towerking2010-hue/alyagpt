@@ -61,7 +61,7 @@ export async function POST(request: Request) {
       body: String(n.body || "").slice(0, 20000), updated_at: n.updated_at || new Date().toISOString(),
     })) : [];
     const memories = Array.isArray(body.memories) ? body.memories.slice(0, 100).filter((m: any) => typeof m === "string" && m.trim()).map((m: string) => ({
-      user_id: uid, content: m.trim().slice(0, 2000), enabled: true,
+      user_id: uid, content: m.trim().slice(0, 2000), enabled: body.memoryEnabled !== false,
     })) : [];
     const studySets = Array.isArray(body.studySets) ? body.studySets.slice(0, 100).filter((s: any) => isUuid(s.id) && ["quiz", "flashcards", "lesson"].includes(s.kind)).map((s: any) => ({
       id: s.id, user_id: uid, kind: s.kind, title: String(s.title || "Study set").slice(0, 160),
@@ -78,6 +78,13 @@ export async function POST(request: Request) {
     await upsert(session.accessToken, "notes", notes);
     await upsert(session.accessToken, "study_sets", studySets);
 
+    if (typeof body.memoryEnabled === "boolean") {
+      const response = await fetch(URL + "/rest/v1/memory_items?user_id=eq." + uid, {
+        method: "PATCH", headers: { ...headers(session.accessToken), Prefer: "return=minimal" },
+        body: JSON.stringify({ enabled: body.memoryEnabled }), cache: "no-store",
+      });
+      if (!response.ok) throw new Error("Could not update memory preference");
+    }
     if (memories.length) {
       const old = await readTable(session.accessToken, "memory_items", "select=id,content");
       const existing = new Set(old.map((item: any) => item.content));

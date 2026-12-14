@@ -76,8 +76,12 @@ export async function POST(request: Request) {
     if (!base || !key || !model || key.length > 500 || model.length > 160)
       return NextResponse.json({ error: "Choose a supported provider and enter a valid API key and model ID." }, { status: 400 });
 
-    const guard = await reserveQuota(request, "chat");
-    if (!guard.ok || !guard.reservation) return NextResponse.json({ error: "Your free chat allowance is used up for this week.", blockedBy: ["chat"] }, { status: guard.authRequired ? 401 : 429 });
+    let reservation: string | null = null;
+    if (!selected) {
+      const guard = await reserveQuota(request, "chat");
+      if (!guard.ok || !guard.reservation) return NextResponse.json({ error: "Your free chat allowance is used up for this week.", blockedBy: ["chat"] }, { status: guard.authRequired ? 401 : 429 });
+      reservation = guard.reservation;
+    }
 
     const persona = tutor === "Normal mode"
       ? "You are a neutral, professional academic tutor. Do not roleplay."
@@ -104,21 +108,21 @@ export async function POST(request: Request) {
         signal: AbortSignal.timeout(60000),
       });
     } catch {
-      await releaseQuota(request,guard.reservation);
+      if (reservation) await releaseQuota(request,reservation);
       return NextResponse.json({ error: "The AI request could not be completed. Try again." }, { status: 502 });
     }
     if (!upstream.ok) {
-      await releaseQuota(request,guard.reservation);
+      if (reservation) await releaseQuota(request,reservation);
       return NextResponse.json({ error: upstream.status===429 ? "The AI provider is rate-limited. Try again later." : `AI provider error (${upstream.status}).` }, { status: upstream.status===429?429:502 });
     }
     const result = await upstream.json();
     const raw = result?.choices?.[0]?.message?.content;
     const answer = typeof raw==="string" ? raw : Array.isArray(raw) ? raw.map((x:any)=>x.text||"").join("\n") : "";
     if (!answer.trim()) {
-      await releaseQuota(request,guard.reservation);
+      if (reservation) await releaseQuota(request,reservation);
       return NextResponse.json({ error: "The AI provider returned an empty answer." }, { status: 502 });
     }
-    await commitQuota(request,guard.reservation);
+    if (reservation) await commitQuota(request,reservation);
     return NextResponse.json({ answer: answer.trim() });
   } catch {
     return NextResponse.json({ error: "Request failed. Please try again." }, { status: 500 });

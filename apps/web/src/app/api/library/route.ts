@@ -69,6 +69,7 @@ export async function POST(request: Request) {
       content: s.content && typeof s.content === "object" ? s.content : {
         questions: Array.isArray(s.questions) ? s.questions.slice(0, 30) : undefined,
         cards: Array.isArray(s.cards) ? s.cards.slice(0, 50) : undefined,
+        reviewSchedule: s.reviewSchedule && typeof s.reviewSchedule === "object" ? s.reviewSchedule : undefined,
       },
       created_at: s.createdAt || s.created_at || new Date().toISOString(),
     })) : [];

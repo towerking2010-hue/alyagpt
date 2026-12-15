@@ -84,3 +84,95 @@
   .composerTools .attachButton{padding:7px 8px}
   .composer{padding:9px}
 }
+
+
+/* ChatGPT-inspired conversation shell: quiet rail, centered transcript, anchored composer. */
+.app{grid-template-columns:260px minmax(0,1fr);background:var(--bg)}
+.sidebar{background:var(--panel);border-right:1px solid var(--line);padding:12px;width:auto}
+.brand{padding:7px 8px 24px;letter-spacing:1.6px}
+.brand>b{width:34px;height:34px;border-radius:11px}
+.nav{font-size:13px;padding:11px 12px;border-radius:9px;color:var(--text);display:flex;align-items:center;gap:10px}
+.nav.primary{background:var(--panel2);margin-bottom:9px}
+.nav:hover,.historyItem:hover{background:var(--panel2)}
+.historyLabel{padding:24px 12px 8px;font-size:10px}
+.historyItem{font-size:12px;padding:10px 12px;color:var(--muted)}
+.main{height:100dvh;min-height:0;background:var(--bg)}
+.topbar{height:56px;padding:0 22px;border-bottom:0;background:var(--bg)}
+.tutorSelect{gap:10px}
+.tutorSelect select{font-size:14px;font-weight:600}
+.plan{font-size:12px;border-radius:9px;padding:8px 12px}
+.conversation{min-height:0;overflow-y:auto;scrollbar-gutter:stable}
+.messages{width:min(768px,calc(100% - 48px));padding:34px 0 40px}
+.message{gap:15px;margin-bottom:30px}
+.messageAvatar{width:30px;height:30px}
+.messageBody{max-width:100%}
+.messageName{display:none}
+.markdownContent{font-size:15px;line-height:1.75}
+.markdownContent p{margin-bottom:12px}
+.composerWrap{width:min(768px,calc(100% - 48px));padding:8px 0 16px}
+.modeRow{justify-content:center;gap:7px;margin-bottom:9px}
+.modeRow button{font-size:11px;padding:7px 12px;border-radius:18px}
+.composer{border-radius:24px;background:var(--panel);border:1px solid var(--line);padding:12px 14px 10px;box-shadow:0 3px 16px #00000012}
+.composer textarea{font-size:15px;min-height:54px;max-height:220px;resize:none;line-height:1.6}
+.studyTools{margin-bottom:8px}
+.studyTools button,.attachButton{border:0;background:transparent;padding:7px 9px;font-size:11px}
+.composerFoot>button{width:36px;height:36px;border-radius:50%;padding:0;font-size:18px}
+.composerTools{gap:5px}
+.disclaimer{font-size:10px;padding-top:8px}
+.welcome{width:min(760px,calc(100% - 48px));padding:20px 0}
+.heroAvatar{width:82px;height:82px;margin-bottom:16px}
+.welcome h1{font-size:30px}
+.welcome p{font-size:14px}
+.suggestions{margin-top:22px}
+.suggestions button{font-size:11px;padding:9px 13px}
+.drawer{width:min(420px,94vw);border-radius:16px 0 0 16px}
+@media(min-width:761px){
+ .app{grid-template-columns:260px minmax(0,1fr)}
+ .main{height:100dvh}
+ .conversation{flex:1}
+ .composerWrap{flex-shrink:0}
+ .messages{padding-bottom:44px}
+}
+@media(max-width:760px){
+ .app{display:block;padding-bottom:0;min-height:100dvh}
+ .sidebar{position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;height:58px;z-index:8;display:flex;flex-direction:row;align-items:center;justify-content:space-around;padding:4px 8px max(4px,env(safe-area-inset-bottom));background:var(--panel);border:0;border-top:1px solid var(--line)}
+ .sidebar .brand,.sidebar .historyLabel,.sidebar .history,.sidebar .localLabel{display:none}
+ .sidebar>.nav,.sidebar .bottomNav .nav{display:flex;flex:1;min-width:0;height:48px;align-items:center;justify-content:center;padding:4px 2px;margin:0;background:transparent;font-size:10px;white-space:nowrap}
+ .sidebar .bottomNav{display:contents}
+ .main{height:calc(100dvh - 58px);min-height:0;width:100%;padding-bottom:0}
+ .topbar{height:52px;padding:0 12px}
+ .topbar .plan{font-size:10px;padding:7px 9px}
+ .conversation{min-height:0}
+ .messages,.composerWrap{width:calc(100% - 22px)}
+ .messages{padding:18px 0 24px}
+ .message{gap:10px;margin-bottom:23px}
+ .messageAvatar{width:28px;height:28px}
+ .messageAvatar img{width:28px;height:28px}
+ .markdownContent{font-size:14px;line-height:1.7}
+ .composerWrap{padding:5px 0 8px}
+ .modeRow{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:3px}
+ .modeRow::-webkit-scrollbar{display:none}
+ .modeRow button{flex:0 0 auto;font-size:10px;padding:7px 10px}
+ .composer{border-radius:22px;padding:9px 10px}
+ .composer textarea{min-height:48px;max-height:150px;font-size:14px;resize:none}
+ .studyTools{gap:2px;flex-wrap:wrap}
+ .studyTools button,.attachButton{font-size:10px;padding:7px}
+ .composerTools small{display:none}
+ .composerFoot>button{width:38px;height:38px}
+ .disclaimer{font-size:8px;padding-top:5px}
+ .welcome{width:92%;padding:14px 0}
+ .heroAvatar{width:68px;height:68px;margin-bottom:12px}
+ .welcome h1{font-size:22px}
+ .welcome p{font-size:12px}
+ .suggestions{gap:6px;margin-top:14px}
+ .suggestions button{font-size:10px;padding:8px 10px}
+ .drawer{height:calc(100dvh - env(safe-area-inset-top));width:min(420px,100vw);border-radius:16px 16px 0 0;top:auto;bottom:0;padding:16px;z-index:10}
+ .scrim{z-index:9}
+}
+@media(max-width:390px){
+ .sidebar>.nav,.sidebar .bottomNav .nav{font-size:9px}
+ .tutorSelect select{font-size:12px}
+ .welcome h1{font-size:20px}
+ .composer{padding:8px}
+ .composerTools{gap:3px}
+}

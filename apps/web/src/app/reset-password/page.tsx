@@ -1,7 +1,7 @@
 "use client";
 import {useState} from "react";
 import Link from "next/link";
-import "./login/login.css";
+import "../login/login.css";
 export default function ResetPasswordPage(){
  const [password,setPassword]=useState(""),[confirm,setConfirm]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[done,setDone]=useState(false);
  async function submit(e:React.FormEvent){e.preventDefault();setError("");if(password.length<8){setError("Use at least 8 characters.");return;}if(password!==confirm){setError("The passwords do not match.");return;}setBusy(true);try{const r=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"update-password",password})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not update password.");setDone(true);}catch(e){setError(e instanceof Error?e.message:"Could not update password.");}finally{setBusy(false);}}

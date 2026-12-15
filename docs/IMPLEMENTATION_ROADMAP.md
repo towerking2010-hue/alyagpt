@@ -208,3 +208,9 @@ Limitations:
 - The review schedule is currently device-local; it does not sync through Supabase yet.
 - This is a practical SM-2-inspired scheduler, not a claim of scientifically validated learning outcomes.
 - Review scheduling has not yet passed a production build or mobile browser acceptance test.
+
+### Verification update — 15 December 2026
+
+- GitHub Actions run [#49486810314](https://github.com/towerking2010-hue/alyagpt/actions/runs/49486810314) completed successfully for commit `9b40b4fda4cee75530da8d55cfccd9529d7e9134`.
+- Dependency installation, TypeScript type-check, and the Next.js production build all passed.
+- The Vercel check remains blocked by the team's deployment-rate limit. A successful GitHub build does not mean the new code is live; production deployment and browser/device acceptance remain outstanding.

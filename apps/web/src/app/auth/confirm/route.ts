@@ -19,7 +19,8 @@ export async function GET(request: Request) {
     const data=await result.json().catch(()=>({}));
     if(!result.ok || !data.access_token || !data.refresh_token)
       return NextResponse.redirect(new globalThis.URL("/login?error=confirmation",incoming.origin));
-    const response=NextResponse.redirect(new globalThis.URL("/",incoming.origin));
+    const next = type === "recovery" && incoming.searchParams.get("next") === "/reset-password" ? "/reset-password" : "/";
+    const response=NextResponse.redirect(new globalThis.URL(next,incoming.origin));
     const secure=process.env.NODE_ENV==="production";
     response.cookies.set("alya_access",data.access_token,{httpOnly:true,secure,sameSite:"lax",path:"/",maxAge:Math.min(Number(data.expires_in)||3600,3600)});
     response.cookies.set("alya_refresh",data.refresh_token,{httpOnly:true,secure,sameSite:"lax",path:"/",maxAge:60*60*24*30});

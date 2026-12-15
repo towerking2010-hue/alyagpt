@@ -21,9 +21,11 @@ export async function POST(request:Request){
   const goals=Array.isArray(body.goals)?body.goals.slice(0,100).filter((g:any)=>g&&typeof g.title==="string").map((g:any)=>({id:String(g.id||"").slice(0,80),title:g.title.trim().slice(0,180),done:Boolean(g.done),created:typeof g.created==="string"?g.created:new Date().toISOString()})):[];
   const doneSessions=Math.max(0,Math.min(100000,Math.floor(Number(body.doneSessions)||0)));
   const preferences=await read(session.accessToken,session.user.id);
-  const next={...preferences,study_planner:{goals,doneSessions,updatedAt:new Date().toISOString()}};
+  const previous=preferences.study_planner&&typeof preferences.study_planner==="object"?preferences.study_planner:{};
+  const completedLessons=Array.isArray(body.completedLessons)?Array.from(new Set(body.completedLessons.filter((id:any)=>typeof id==="string"&&id.length<=500).slice(0,5000))):Array.isArray(previous.completedLessons)?previous.completedLessons:[];
+  const next={...preferences,study_planner:{goals,doneSessions,completedLessons,updatedAt:new Date().toISOString()}};
   const response=await fetch(URL+"/rest/v1/profiles?on_conflict=id",{method:"POST",headers:{...headers(session.accessToken),Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({id:session.user.id,preferences:next,updated_at:new Date().toISOString()}),cache:"no-store"});
   if(!response.ok)return NextResponse.json({error:"Could not save your cloud study plan."},{status:502});
-  return NextResponse.json({ok:true,goalCount:goals.length,doneSessions});
+  return NextResponse.json({ok:true,goalCount:goals.length,doneSessions,completedLessonCount:completedLessons.length});
  }catch{return NextResponse.json({error:"Invalid study planner update."},{status:400});}
 }

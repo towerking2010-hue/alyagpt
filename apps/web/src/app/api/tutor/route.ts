@@ -3,6 +3,7 @@ import { requestUser } from "@/lib/supabaseAuth";
 import { reserveQuota, commitQuota, releaseQuota } from "@/lib/quotaStore";
 import * as mammoth from "mammoth";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
+import { readProviderFailure, providerFailureForUser } from "@/lib/aiProvider";
 
 export const runtime = "nodejs";
 const modes = new Set(["tutor","study-partner","strict","exam-coach","challenge","relaxed"]);
@@ -130,8 +131,9 @@ export async function POST(request: Request) {
     }
     if (!upstream.ok) {
       if (reservation) await releaseQuota(request,reservation);
-      const providerError = upstream.status===429 ? "Alya’s AI provider is rate-limited. Try again shortly." : upstream.status===503 || upstream.status===502 ? "Alya’s AI service is temporarily unavailable. Please try again in a moment, or switch providers in Account settings." : `Alya’s AI provider returned an error (${upstream.status}). Check the selected model and API key in Account settings.`;
-      return NextResponse.json({ error: providerError }, { status: upstream.status===429?429:502 });
+      const failure = await readProviderFailure(upstream,key);
+      const passthrough = [400,401,403,404,408,429,500,502,503,504].includes(upstream.status);
+      return NextResponse.json({ error: providerFailureForUser(failure), providerStatus: failure.providerStatus, providerDetail: failure.providerDetail }, { status: passthrough ? upstream.status : 502 });
     }
     const result = await upstream.json();
     const raw = result?.choices?.[0]?.message?.content;

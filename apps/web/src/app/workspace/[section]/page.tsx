@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
+import LessonStudio from "./lessons/LessonStudio";
 import {useParams} from "next/navigation";
 type Goal={id:string;title:string;done:boolean;created:string};
 type SavedNote={id:string;title:string;body:string};
@@ -38,7 +39,7 @@ export default function WorkspaceSection(){
     <section style={card}><h2 style={{marginTop:0,fontSize:19}}>Focus timer</h2><div style={{fontSize:48,fontWeight:700,letterSpacing:-2,textAlign:"center",padding:"24px 0"}}>{String(minutes).padStart(2,"0")}:{String(seconds).padStart(2,"0")}</div><div style={{display:"flex",gap:8,justifyContent:"center"}}><button style={button} onClick={()=>setRunning(v=>!v)}>{running?"Pause":"Start focus"}</button><button style={button} onClick={()=>{setRunning(false);setMinutes(25);setSeconds(0)}}>Reset</button></div><p style={{color:"var(--muted)",fontSize:12,textAlign:"center"}}>Completed focus sessions: {doneSessions}</p></section>
    </div>}
    {section==="progress"&&<><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:12,marginBottom:16}}>{[{label:"Conversations",value:chatCount},{label:"Saved notes",value:notes.length},{label:"Study sets",value:sets.length},{label:"Goals completed",value:complete+"/"+goals.length},{label:"Focus sessions",value:doneSessions}].map(x=><div key={x.label} style={card}><div style={{color:"var(--muted)",fontSize:12}}>{x.label}</div><div style={{fontSize:32,fontWeight:700,marginTop:10}}>{x.value}</div></div>)}</div><section style={card}><h2 style={{marginTop:0}}>Your next steps</h2><p style={{color:"var(--muted)",fontSize:13}}>These counts come from study activity saved on this device. Cross-device analytics, mastery estimates, streaks and automatic weak-topic detection are not connected yet.</p><a href="/workspace/planner" style={{color:"var(--text)"}}>Set a study goal →</a></section></>}
-   {section==="lessons"&&<section style={card}><div style={{fontSize:42,marginBottom:12}}>▻</div><h2 style={{marginTop:0}}>Lesson library</h2><p style={{color:"var(--muted)",lineHeight:1.7}}>The lesson area is reserved for generated lessons, transcripts, captions and saved replays. Those video-generation and playback services are not connected in this build, so I won't show fake videos or pretend this feature is ready.</p><div style={{border:"1px dashed var(--line)",borderRadius:14,padding:18,color:"var(--muted)",fontSize:13}}>Coming next: lesson script generation, visual slides, narration, captions and replay storage — using a provider with a genuinely free path.</div></section>}
+   {section==="lessons"&&<LessonStudio/>}
    <div style={{marginTop:24}}><a href="/" style={{color:"var(--muted)",fontSize:13}}>← Back to Alya chat</a></div>
   </section>
  </main>;

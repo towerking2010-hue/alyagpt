@@ -179,3 +179,17 @@ Committed to `feat/alyagpt-persistent-data-schema`:
 - Latest redesign commit: `fd5d91f8244ce486d379b9ca5e8fe4a3145103d2`.
 - Vercel Git integration reports a failed check because the team has exceeded its free deployment API rate limit (more than 100 deployments in 24 hours). The deployment could not be created or verified in this pass.
 - Source changes are committed, but the redesigned build is **not confirmed live**. Resume deployment after the Vercel limit resets or the team resolves its plan/rate-limit restriction.
+
+### Delivery log — 15 December 2026: Practice Lab provider consistency
+
+Implemented:
+- Practice Lab now reads the provider configuration already selected in Account settings and passes it to the study-tools endpoint.
+- Quiz and flashcard generation now use the same supported provider list as Alya chat, including Gemini, OpenAI-compatible providers, Groq, DeepSeek, Mistral, Cerebras, Fireworks and xAI.
+- When a learner uses their own provider key, the platform does not consume its server-managed free quota for that request. When the platform-managed provider is used, quota reservation is still enforced and released on failure.
+- Provider keys remain in the user's browser storage and are sent only with the generation request; they are not written to the study-set record.
+
+Still required before calling this complete:
+- Verify provider compatibility for JSON structured output; some OpenAI-compatible providers may not support `response_format: { type: "json_object" }`.
+- Add spaced-repetition scheduling and due-card review.
+- Finish the live voice conversation workflow, real video lesson generation/playback, scanned-document OCR, and course catalogue.
+- Run a clean typecheck, production build, browser acceptance pass, and Android build/device verification. Vercel's deployment rate-limit failure currently prevents a fresh hosted build from being verified.

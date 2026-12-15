@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
-import LessonStudio from "./lessons/LessonStudio";
+import LessonStudio from "../lessons/LessonStudio";
 import {useParams} from "next/navigation";
 type Goal={id:string;title:string;done:boolean;created:string};
 type SavedNote={id:string;title:string;body:string};

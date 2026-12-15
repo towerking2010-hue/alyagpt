@@ -32,6 +32,7 @@ export default function LoginPage() {
     {mode === "signup" && <label>Your name<input value={name} onChange={e=>setName(e.target.value)} maxLength={80} autoComplete="name" placeholder="How should Alya call you?" /></label>}
     <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email" placeholder="you@example.com" /></label>
     <label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} maxLength={128} autoComplete={mode==="signin"?"current-password":"new-password"} placeholder="At least 8 characters" /></label>
+    {mode === "signin" && <button type="button" className="authForgot" disabled={busy||!email.trim()} onClick={async()=>{setBusy(true);setError("");setNotice("");try{const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"recover",email})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not send a recovery email.");setNotice(data.message||"Check your email for a password reset link.");}catch(e){setError(e instanceof Error?e.message:"Could not send a recovery email.");}finally{setBusy(false);}}}>Forgot password?</button>}
     {error && <div className="authError" role="alert">{error}</div>}
     {notice && <div className="authNotice" role="status">{notice}</div>}
     <button className="authSubmit" disabled={busy}>{busy?"Please wait…":mode==="signin"?"Sign in":"Create free account"}</button>

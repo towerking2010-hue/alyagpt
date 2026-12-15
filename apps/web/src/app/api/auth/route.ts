@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     const action = body.action;
     if (action === "recover") {
       const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-      if (!/^\\S+@\\S+\\.\\S+$/.test(email)) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
+      if (!/^\S+@\S+\.\S+$/.test(email)) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
       const callback = new globalThis.URL("/auth/confirm?next=%2Freset-password", process.env.NEXT_PUBLIC_SITE_URL || new globalThis.URL(request.url).origin).toString();
       const upstream = await fetch(URL + "/auth/v1/recover?redirect_to=" + encodeURIComponent(callback), {
         method: "POST", headers: { apikey: KEY!, "Content-Type": "application/json" },

@@ -35,7 +35,8 @@ export default function Home(){
  useEffect(()=>{if(panel!=="account"||!signedIn)return;let live=true;setUsageLoading(true);fetch("/api/usage",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(live)setUsage(d?.usage||null)}).catch(()=>{if(live)setUsage(null)}).finally(()=>{if(live)setUsageLoading(false)});return()=>{live=false}},[panel,signedIn]);
  useEffect(()=>{bottom.current?.scrollIntoView({behavior:"smooth"});},[chats,active,busy]);
  useEffect(()=>{if(!("speechSynthesis" in window))return;const load=()=>setVoices(window.speechSynthesis.getVoices());load();window.speechSynthesis.onvoiceschanged=load;return()=>{window.speechSynthesis.onvoiceschanged=null;}},[]);
- useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.key==="Escape"){setPanel(null);setMobileNav(false);}};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey);},[]);\n const current=chats.find(c=>c.id===active);
+ useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.key==="Escape"){setPanel(null);setMobileNav(false);}};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey);},[]);
+ const current=chats.find(c=>c.id===active);
  const visible=useMemo(()=>chats.filter(c=>c.title.toLowerCase().includes(search.toLowerCase())||c.messages.some(m=>m.content.toLowerCase().includes(search.toLowerCase()))),[chats,search]);
  function newChat(){const id=uid();setChats(v=>[{id,title:"New chat",updated:stamp(),messages:[]},...v]);setActive(id);setPanel(null);setNotice("");}
  function updateMessages(id:string,messages:Msg[]){setChats(v=>v.map(c=>c.id===id?{...c,messages,updated:stamp(),title:c.title==="New chat"?(messages.find(m=>m.role==="user")?.content.slice(0,38)||"New chat"):c.title}:c));}

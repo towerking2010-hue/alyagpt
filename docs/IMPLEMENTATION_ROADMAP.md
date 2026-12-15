@@ -214,3 +214,19 @@ Limitations:
 - GitHub Actions run [#49486810314](https://github.com/towerking2010-hue/alyagpt/actions/runs/49486810314) completed successfully for commit `9b40b4fda4cee75530da8d55cfccd9529d7e9134`.
 - Dependency installation, TypeScript type-check, and the Next.js production build all passed.
 - The Vercel check remains blocked by the team's deployment-rate limit. A successful GitHub build does not mean the new code is live; production deployment and browser/device acceptance remain outstanding.
+
+### Delivery log — 15 December 2026: Core study workflows and account recovery
+
+Implemented on `feat/alyagpt-persistent-data-schema`:
+- **Lesson Studio:** the placeholder lesson page is now a generator that uses the learner's selected AI provider to create structured teaching slides, explanations, key points, visual guidance, spoken narration, and knowledge checks. It includes a slide player with browser speech playback and saved lessons. Signed-in lessons are stored through the existing study library API and reloaded from the cloud.
+- **Voice sessions:** added a turn-based voice conversation loop using browser speech recognition and speech synthesis. The learner speaks, Alya replies aloud, and the microphone listens for the next turn. This is browser-dependent and is not a low-latency full-duplex telephone/RTC call.
+- **Daily Review cloud sync:** per-card review intervals are stored in the flashcard study-set JSON and synchronized through the authenticated library API. Local copies remain available. Practice Lab now preserves the schedule when it syncs a deck.
+- **Planner cloud sync:** study goals and completed focus sessions are saved to the signed-in user's profile preferences and restored on another device.
+- **Account recovery:** added recovery-email requests, the recovery callback route, and a password update screen. The account UI includes a Forgot password action.
+- **Account page styling:** replaced the navy login appearance with neutral charcoal and pale neutral accents, consistent with the dark/light-only theme direction.
+
+Known limitations still open:
+- Lesson Studio creates narrated slides, not an exported MP4. True rendered video, generated visuals, captions as a video track, and replay video storage still need a dedicated media pipeline.
+- Voice sessions depend on the browser's speech-recognition and speech-synthesis engines and are not a real-time low-latency tutor call.
+- Cross-device planner and review sync require a signed-in account; anonymous users retain device-local data.
+- Scanned-document OCR, curated full course catalogues, advanced mastery/streak analytics, complete account deletion/export, and physical Android acceptance remain outstanding.

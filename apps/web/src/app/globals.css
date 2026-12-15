@@ -509,3 +509,4 @@ button:disabled{cursor:not-allowed;opacity:.55}
 }
 .heroAvatar img { animation: alya-idle-float 4.8s ease-in-out infinite; }
 .tutorSelect .avatarImage { animation: alya-idle-breathe 5.5s ease-in-out infinite; }
+.message.assistant .messageAvatar img, .typing img { animation: alya-idle-breathe 5.5s ease-in-out infinite; }

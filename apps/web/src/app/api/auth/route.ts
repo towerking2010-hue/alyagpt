@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { authUser, supabaseReady } from "@/lib/supabaseAuth";
+import { authUser, requestUser, supabaseReady } from "@/lib/supabaseAuth";
 
 export const runtime = "nodejs";
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -37,6 +37,30 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const action = body.action;
+    if (action === "recover") {
+      const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      if (!/^\\S+@\\S+\\.\\S+$/.test(email)) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
+      const callback = new globalThis.URL("/auth/confirm?next=%2Freset-password", process.env.NEXT_PUBLIC_SITE_URL || new globalThis.URL(request.url).origin).toString();
+      const upstream = await fetch(URL + "/auth/v1/recover?redirect_to=" + encodeURIComponent(callback), {
+        method: "POST", headers: { apikey: KEY!, "Content-Type": "application/json" },
+        body: JSON.stringify({ email }), cache: "no-store",
+      });
+      if (!upstream.ok) return NextResponse.json({ error: "The recovery email could not be sent. Check your email address and try again." }, { status: 502 });
+      return NextResponse.json({ ok: true, message: "If an account exists for that address, a password recovery email has been sent." });
+    }
+    if (action === "update-password") {
+      const session = await requestUser(request);
+      const password = typeof body.password === "string" ? body.password : "";
+      if (!session) return NextResponse.json({ error: "Your recovery session has expired. Request a new password reset email." }, { status: 401 });
+      if (password.length < 8 || password.length > 128) return NextResponse.json({ error: "Use a password between 8 and 128 characters." }, { status: 400 });
+      const upstream = await fetch(URL + "/auth/v1/user", {
+        method: "PUT", headers: { apikey: KEY!, Authorization: "Bearer " + session.accessToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ password }), cache: "no-store",
+      });
+      const data = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) return NextResponse.json({ error: data.msg || data.message || "The password could not be updated." }, { status: 502 });
+      return NextResponse.json({ ok: true });
+    }
     if (action === "signout") {
       const response = NextResponse.json({ ok: true });
       response.cookies.set("alya_access", "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });

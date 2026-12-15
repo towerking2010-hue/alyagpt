@@ -13,17 +13,17 @@ const titles:Record<string,{eyebrow:string;title:string;desc:string}>={
 };
 export default function WorkspaceSection(){
  const params=useParams<{section:string}>();const section=String(params.section||"library");
- const [goals,setGoals]=useState<Goal[]>([]),[goal,setGoal]=useState(""),[notes,setNotes]=useState<SavedNote[]>([]),[sets,setSets]=useState<SavedSet[]>([]),[chatCount,setChatCount]=useState(0),[minutes,setMinutes]=useState(25),[seconds,setSeconds]=useState(0),[running,setRunning]=useState(false),[doneSessions,setDoneSessions]=useState(0),[loaded,setLoaded]=useState(false);
- useEffect(()=>{try{const raw=JSON.parse(localStorage.getItem("alya.study.v1")||"{}");setNotes(Array.isArray(raw.notes)?raw.notes:[]);setChatCount(Array.isArray(raw.chats)?raw.chats.length:0);const p=JSON.parse(localStorage.getItem("alya.practice.v1")||"[]");setSets(Array.isArray(p)?p:[]);const saved=JSON.parse(localStorage.getItem("alya.planner.v1")||"{}");setGoals(Array.isArray(saved.goals)?saved.goals:[]);setDoneSessions(Number(saved.doneSessions)||0);}catch{}setLoaded(true)},[]);
+ const [dark,setDark]=useState(true),[goals,setGoals]=useState<Goal[]>([]),[goal,setGoal]=useState(""),[notes,setNotes]=useState<SavedNote[]>([]),[sets,setSets]=useState<SavedSet[]>([]),[chatCount,setChatCount]=useState(0),[minutes,setMinutes]=useState(25),[seconds,setSeconds]=useState(0),[running,setRunning]=useState(false),[doneSessions,setDoneSessions]=useState(0),[loaded,setLoaded]=useState(false);
+ useEffect(()=>{try{const raw=JSON.parse(localStorage.getItem("alya.study.v1")||"{}");setDark(raw.dark!==false);setNotes(Array.isArray(raw.notes)?raw.notes:[]);setChatCount(Array.isArray(raw.chats)?raw.chats.length:0);const p=JSON.parse(localStorage.getItem("alya.practice.v1")||"[]");setSets(Array.isArray(p)?p:[]);const saved=JSON.parse(localStorage.getItem("alya.planner.v1")||"{}");setGoals(Array.isArray(saved.goals)?saved.goals:[]);setDoneSessions(Number(saved.doneSessions)||0);}catch{}setLoaded(true)},[]);
  useEffect(()=>{if(loaded)localStorage.setItem("alya.planner.v1",JSON.stringify({goals,doneSessions}));},[goals,doneSessions,loaded]);
  useEffect(()=>{if(!running)return;const timer=setInterval(()=>{setSeconds(s=>{if(s>0)return s-1;if(minutes>0){setMinutes(m=>m-1);return 59;}setRunning(false);setDoneSessions(n=>n+1);return 0;});},1000);return()=>clearInterval(timer)},[running,minutes]);
  const meta=titles[section]||titles.library;const complete=goals.filter(g=>g.done).length;
  const addGoal=()=>{if(!goal.trim())return;setGoals(v=>[{id:uid(),title:goal.trim(),done:false,created:new Date().toISOString()},...v]);setGoal("");};
  const card={background:"var(--panel)",border:"1px solid var(--line)",borderRadius:18,padding:20} as const;
  const button={border:"1px solid var(--line)",background:"var(--panel2)",color:"var(--text)",borderRadius:11,padding:"10px 14px",fontWeight:600,cursor:"pointer"} as const;
- return <main className="workspacePage" style={{minHeight:"100dvh",background:"var(--bg)",color:"var(--text)",padding:"0 clamp(18px,5vw,64px) 60px"}}>
+ return <main className={"workspacePage "+(dark?"dark":"light")} style={{minHeight:"100dvh",background:"var(--bg)",color:"var(--text)",padding:"0 clamp(18px,5vw,64px) 60px"}}>
   <header style={{height:66,display:"flex",alignItems:"center",justifyContent:"space-between",borderBottom:"1px solid var(--line)",marginBottom:34}}>
-   <a href="/" style={{color:"var(--text)",textDecoration:"none",fontWeight:700}}>← Alya Study Club</a><span style={{color:"var(--muted)",fontSize:12}}>STUDY WORKSPACE</span>
+   <a href="/" style={{color:"var(--text)",textDecoration:"none",fontWeight:700}}>← Alya Study Club</a><button onClick={()=>{setDark(v=>!v);try{const raw=JSON.parse(localStorage.getItem("alya.study.v1")||"{}");raw.dark=!dark;localStorage.setItem("alya.study.v1",JSON.stringify(raw));}catch{}}} style={{border:"1px solid var(--line)",background:"var(--panel)",color:"var(--text)",borderRadius:10,padding:"8px 11px",cursor:"pointer"}}>{dark?"Light mode":"Dark mode"}</button>
   </header>
   <section style={{maxWidth:1000,margin:"0 auto"}}>
    <div style={{color:"var(--muted)",fontSize:11,letterSpacing:2,fontWeight:700}}>{meta.eyebrow}</div>

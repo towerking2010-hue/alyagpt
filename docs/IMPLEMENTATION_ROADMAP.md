@@ -193,3 +193,18 @@ Still required before calling this complete:
 - Add spaced-repetition scheduling and due-card review.
 - Finish the live voice conversation workflow, real video lesson generation/playback, scanned-document OCR, and course catalogue.
 - Run a clean typecheck, production build, browser acceptance pass, and Android build/device verification. Vercel's deployment rate-limit failure currently prevents a fresh hosted build from being verified.
+
+### Delivery log — 15 December 2026: Daily spaced-repetition review
+
+Implemented:
+- Added a dedicated Daily Review workspace at `/review`, linked from the primary sidebar.
+- Flashcard decks created in Practice Lab are automatically included in the review queue.
+- Cards are scheduled individually and rated Again, Hard, Good, or Easy. Review intervals and ease factors are adjusted after each rating.
+- Due cards leave the current queue until their next scheduled review; unscheduled cards are immediately due.
+- Review schedules persist in browser storage and the page includes due-now, total-card, and current-session counts.
+- The UI is responsive and follows the user's saved dark/light appearance.
+
+Limitations:
+- The review schedule is currently device-local; it does not sync through Supabase yet.
+- This is a practical SM-2-inspired scheduler, not a claim of scientifically validated learning outcomes.
+- Review scheduling has not yet passed a production build or mobile browser acceptance test.

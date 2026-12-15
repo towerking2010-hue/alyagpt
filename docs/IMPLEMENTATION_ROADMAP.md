@@ -144,3 +144,104 @@ Limitations:
 - AI generation requires a configured compatible provider and available quota; no free unlimited AI is promised.
 - API currently lacks account authentication, per-user rate limiting, and abuse protection. Do not publicly deploy until those are implemented.
 - Build/test workflow must pass before this milestone is considered validated.
+
+
+## Delivery log — 15 December 2026: Alya 3.0 workspace redesign
+
+Committed to `feat/alyagpt-persistent-data-schema`:
+- Reworked the desktop shell with a wider navigation rail, clearer visual hierarchy, a more spacious welcome state, suggestion cards, visible study-mode controls, and a redesigned composer.
+- Reworked the mobile shell with a dedicated compact header, slide-out navigation, vertically stacked suggestion cards, thumb-friendly composer controls, and responsive spacing.
+- Added first-class navigation entries for Study Library, Study Planner, Progress, and Video Lessons instead of leaving the Practice Lab as the only visible study destination.
+- Added a Study Library page that surfaces locally saved notes and practice sets.
+- Added a Study Planner with user-created goals and a working 25-minute focus timer; planner data is stored in the browser.
+- Added a Progress page with transparent counts from locally saved chats, notes, practice sets, completed goals and focus sessions. It explicitly does not claim cloud analytics or mastery tracking.
+- Added a Video Lessons destination that clearly explains that video generation/playback is not connected yet rather than showing fake lesson content.
+- Preserved existing chat, file attachment, tutor/personality, language, notes, memory, provider settings, accessibility, quiz and flashcard flows.
+
+### Still missing — do not describe as complete
+
+| Feature | Current status |
+|---|---|
+| Multi-tutor roster and group teaching | Not implemented; only Alya and Normal mode are selectable |
+| Real tutor voice calls | Not implemented; browser speech input/output is not a live voice-call experience |
+| AI video generation, captions, playback and saved replays | Not implemented; Video Lessons page is an honest placeholder |
+| Curated video discovery | Not implemented |
+| OCR for scanned homework photos/PDFs | Not implemented; text-based PDF extraction and image attachments only |
+| Persistent cross-device study planner and goals | Not implemented; planner is browser-local |
+| Cross-device progress analytics, streaks and mastery tracking | Not implemented; current Progress counts are device-local |
+| Course/module/lesson catalogue and spaced-repetition scheduling | Not implemented |
+| Google sign-in, password recovery and account deletion/export | Not fully implemented/verified |
+| Production-ready quota/entitlement tiers, subscriptions, gift codes | Not implemented |
+| Full end-to-end acceptance tests and Android device verification | Not completed |
+
+### Release verification
+
+- Latest redesign commit: `fd5d91f8244ce486d379b9ca5e8fe4a3145103d2`.
+- Vercel Git integration reports a failed check because the team has exceeded its free deployment API rate limit (more than 100 deployments in 24 hours). The deployment could not be created or verified in this pass.
+- Source changes are committed, but the redesigned build is **not confirmed live**. Resume deployment after the Vercel limit resets or the team resolves its plan/rate-limit restriction.
+
+### Delivery log — 15 December 2026: Practice Lab provider consistency
+
+Implemented:
+- Practice Lab now reads the provider configuration already selected in Account settings and passes it to the study-tools endpoint.
+- Quiz and flashcard generation now use the same supported provider list as Alya chat, including Gemini, OpenAI-compatible providers, Groq, DeepSeek, Mistral, Cerebras, Fireworks and xAI.
+- When a learner uses their own provider key, the platform does not consume its server-managed free quota for that request. When the platform-managed provider is used, quota reservation is still enforced and released on failure.
+- Provider keys remain in the user's browser storage and are sent only with the generation request; they are not written to the study-set record.
+
+Still required before calling this complete:
+- Verify provider compatibility for JSON structured output; some OpenAI-compatible providers may not support `response_format: { type: "json_object" }`.
+- Add spaced-repetition scheduling and due-card review.
+- Finish the live voice conversation workflow, real video lesson generation/playback, scanned-document OCR, and course catalogue.
+- Run a clean typecheck, production build, browser acceptance pass, and Android build/device verification. Vercel's deployment rate-limit failure currently prevents a fresh hosted build from being verified.
+
+### Delivery log — 15 December 2026: Daily spaced-repetition review
+
+Implemented:
+- Added a dedicated Daily Review workspace at `/review`, linked from the primary sidebar.
+- Flashcard decks created in Practice Lab are automatically included in the review queue.
+- Cards are scheduled individually and rated Again, Hard, Good, or Easy. Review intervals and ease factors are adjusted after each rating.
+- Due cards leave the current queue until their next scheduled review; unscheduled cards are immediately due.
+- Review schedules persist in browser storage and the page includes due-now, total-card, and current-session counts.
+- The UI is responsive and follows the user's saved dark/light appearance.
+
+Limitations:
+- The review schedule is currently device-local; it does not sync through Supabase yet.
+- This is a practical SM-2-inspired scheduler, not a claim of scientifically validated learning outcomes.
+- Review scheduling has not yet passed a production build or mobile browser acceptance test.
+
+### Verification update — 15 December 2026
+
+- GitHub Actions run [#49486810314](https://github.com/towerking2010-hue/alyagpt/actions/runs/49486810314) completed successfully for commit `9b40b4fda4cee75530da8d55cfccd9529d7e9134`.
+- Dependency installation, TypeScript type-check, and the Next.js production build all passed.
+- The Vercel check remains blocked by the team's deployment-rate limit. A successful GitHub build does not mean the new code is live; production deployment and browser/device acceptance remain outstanding.
+
+### Delivery log — 15 December 2026: Core study workflows and account recovery
+
+Implemented on `feat/alyagpt-persistent-data-schema`:
+- **Lesson Studio:** the placeholder lesson page is now a generator that uses the learner's selected AI provider to create structured teaching slides, explanations, key points, visual guidance, spoken narration, and knowledge checks. It includes a slide player with browser speech playback and saved lessons. Signed-in lessons are stored through the existing study library API and reloaded from the cloud.
+- **Voice sessions:** added a turn-based voice conversation loop using browser speech recognition and speech synthesis. The learner speaks, Alya replies aloud, and the microphone listens for the next turn. This is browser-dependent and is not a low-latency full-duplex telephone/RTC call.
+- **Daily Review cloud sync:** per-card review intervals are stored in the flashcard study-set JSON and synchronized through the authenticated library API. Local copies remain available. Practice Lab now preserves the schedule when it syncs a deck.
+- **Planner cloud sync:** study goals and completed focus sessions are saved to the signed-in user's profile preferences and restored on another device.
+- **Account recovery:** added recovery-email requests, the recovery callback route, and a password update screen. The account UI includes a Forgot password action.
+- **Account page styling:** replaced the navy login appearance with neutral charcoal and pale neutral accents, consistent with the dark/light-only theme direction.
+
+Known limitations still open:
+- Lesson Studio creates narrated slides, not an exported MP4. True rendered video, generated visuals, captions as a video track, and replay video storage still need a dedicated media pipeline.
+- Voice sessions depend on the browser's speech-recognition and speech-synthesis engines and are not a real-time low-latency tutor call.
+- Cross-device planner and review sync require a signed-in account; anonymous users retain device-local data.
+- Scanned-document OCR, curated full course catalogues, advanced mastery/streak analytics, complete account deletion/export, and physical Android acceptance remain outstanding.
+
+### Verification — 15 December 2026
+
+- GitHub Actions run [#49489221794](https://github.com/towerking2010-hue/alyagpt/actions/runs/49489221794) passed for commit `f852ecb9594fbb6e1304c6f3de7eb12bb3d3c2e1`: dependency installation, TypeScript type-check, and Next.js production build all succeeded. The only later branch commit is this documentation update.
+- The branch's Vercel check still reports `Deployment rate limited — retry in 24 hours`. No production deployment or browser/device smoke test is claimed.
+- The feature branch remains in draft PR #1 for review; it has not been merged into `main`.
+
+Additional account ownership improvement:
+- Added an authenticated JSON data export endpoint and an Account settings action to download conversations, messages, notes, memories, study sets, and profile data. Export is scoped by the signed-in user's access token and row-level security.
+- Self-service account deletion is still not implemented; it requires a carefully secured Auth Admin workflow and should not be simulated by merely deleting profile rows.
+
+### Latest source verification — 15 December 2026
+
+- Current branch head `b722bb1421b298cfe3cc7e97c3709e4339563bcd` passed GitHub Actions run [#49489552721](https://github.com/towerking2010-hue/alyagpt/actions/runs/49489552721): dependency installation, TypeScript type-check, and Next.js production build all succeeded.
+- Vercel's status check remains blocked by the free daily deployment allowance. The branch is build-verified, but it is not deployed or browser/device verified.

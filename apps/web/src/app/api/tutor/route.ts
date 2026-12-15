@@ -1,38 +1,150 @@
 import { NextResponse } from "next/server";
+import { requestUser } from "@/lib/supabaseAuth";
+import { reserveQuota, commitQuota, releaseQuota } from "@/lib/quotaStore";
+import * as mammoth from "mammoth";
+import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
+import { readProviderFailure, providerFailureForUser } from "@/lib/aiProvider";
+
 export const runtime = "nodejs";
-const allowedModes = new Set(["tutor","study-partner","strict","exam-coach","challenge","relaxed"]);
-const allowedTutors = new Set(["Alya","Normal mode"]);
-type Attachment = {name:string;type:string;data:string};
+const modes = new Set(["tutor","study-partner","strict","exam-coach","challenge","relaxed"]);
+
 export async function POST(request: Request) {
- try {
-  const body = await request.json();
-  const message = typeof body.message === "string" ? body.message.trim() : "";
-  const mode = typeof body.mode === "string" && allowedModes.has(body.mode) ? body.mode : "tutor";
-  const tutor = typeof body.tutor === "string" && allowedTutors.has(body.tutor) ? body.tutor : "Alya";
-  const attachments:Attachment[] = Array.isArray(body.attachments) ? body.attachments.slice(0,5) : [];
-  if ((!message && !attachments.length) || message.length > 8000) return NextResponse.json({error:"Add a question or an attachment. Questions must be under 8,000 characters."},{status:400});
-  let total=0;
-  for(const a of attachments){
-   if(!a || typeof a.name!=="string" || typeof a.type!=="string" || typeof a.data!=="string" || a.data.length>7_000_000) return NextResponse.json({error:"An attachment is invalid or too large. Each file must be under 5 MB."},{status:400});
-   total+=a.data.length;
-   if(!["image/png","image/jpeg","image/webp","image/gif","text/plain","text/markdown","text/csv"].includes(a.type)) return NextResponse.json({error:"Supported attachments: PNG, JPG, WEBP, GIF, TXT, MD and CSV. PDF and other formats are not supported yet."},{status:415});
+  const session = await requestUser(request);
+  if (!session) return NextResponse.json({ error: "Sign in to chat with Alya.", signIn: true }, { status: 401 });
+  try {
+    const body = await request.json();
+    const message = typeof body.message === "string" ? body.message.trim() : "";
+    const mode = typeof body.mode === "string" && modes.has(body.mode) ? body.mode : "tutor";
+    const languages = ["English","Sinhala","Tamil","Japanese","Spanish","French","German","Hindi"];
+    const language = languages.includes(body.language) ? body.language : "English";
+    const tutor = body.tutor === "Normal mode" ? "Normal mode" : "Alya";
+    const prefs = body.alyaPreferences && typeof body.alyaPreferences === "object" ? body.alyaPreferences : {};
+    const allowedStyles = ["Tsundere ice princess","Soft and caring","Playful best friend","Calm and mature","Focused academic"];
+    const allowedLevels = ["None","Light","Playful","Sharp but kind"];
+    const allowedWarmth = ["Reserved","Warm","Very affectionate"];
+    const allowedDetail = ["Concise","Balanced","Detailed","Deep dive"];
+    const alyaStyle = allowedStyles.includes(prefs.style) ? prefs.style : "Tsundere ice princess";
+    const teasing = allowedLevels.includes(prefs.teasing) ? prefs.teasing : "Light";
+    const warmth = allowedWarmth.includes(prefs.warmth) ? prefs.warmth : "Warm";
+    const detail = allowedDetail.includes(prefs.detail) ? prefs.detail : "Balanced";
+    const nickname = typeof prefs.nickname === "string" ? prefs.nickname.replace(/[<>\r\n]/g,"").slice(0,32) : "";
+    const useEmojis = prefs.useEmojis === true;
+    const teachingApproach = ["Step by step","Socratic questions","Show an example first","Concepts then practice","Exam-focused"].includes(prefs.teachingApproach) ? prefs.teachingApproach : "Step by step";
+    const learnerLevel = ["Adapt to me","Beginner","School student","University","Advanced"].includes(prefs.learnerLevel) ? prefs.learnerLevel : "Adapt to me";
+    const correctionStyle = ["Gentle","Direct","Strict coach","Explain the misconception"].includes(prefs.correctionStyle) ? prefs.correctionStyle : "Gentle";
+    const responseTone = ["Natural and conversational","Encouraging","Professional","Playful"].includes(prefs.responseTone) ? prefs.responseTone : "Natural and conversational";
+    const proactiveChecks = prefs.proactiveChecks !== false;
+    const examples = prefs.examples !== false;
+    const history = Array.isArray(body.history) ? body.history.slice(-12).filter((m:any)=>m && (m.role==="user"||m.role==="assistant") && typeof m.content==="string").map((m:any)=>({role:m.role,content:m.content.slice(0,8000)})) : [];
+    const attachments = Array.isArray(body.attachments) ? body.attachments.slice(0,5) : [];
+    if ((!message && !attachments.length) || message.length > 8000)
+      return NextResponse.json({ error: "Add a question or attachment. Keep questions under 8,000 characters." }, { status: 400 });
+    let content: Array<Record<string, unknown>> = [];
+    if (message) content.push({ type: "text", text: message });
+    let total = 0;
+    for (const file of attachments) {
+      if (!file || typeof file.name !== "string" || typeof file.type !== "string" || typeof file.data !== "string" || file.data.length > 7_000_000)
+        return NextResponse.json({ error: "An attachment is invalid or exceeds 5 MB." }, { status: 400 });
+      total += file.data.length;
+      if (file.type.startsWith("image/") && ["image/png","image/jpeg","image/webp","image/gif"].includes(file.type))
+        content.push({ type: "image_url", image_url: { url: file.data } });
+      else if (["text/plain","text/markdown","text/csv"].includes(file.type))
+        content.push({ type: "text", text: `\n[Attached: ${file.name}]\n${file.data.slice(0,60000)}` });
+      else if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+        const encoded = file.data.includes(",") ? file.data.split(",").pop()! : file.data;
+        const bytes = Uint8Array.from(Buffer.from(encoded, "base64"));
+        const document = await pdfjs.getDocument({ data: bytes, useSystemFonts: true }).promise;
+        const pages: string[] = [];
+        for (let pageNumber = 1; pageNumber <= Math.min(document.numPages, 40); pageNumber++) {
+          const page = await document.getPage(pageNumber);
+          const textContent = await page.getTextContent();
+          pages.push(textContent.items.map((item: any) => typeof item.str === "string" ? item.str : "").join(" "));
+        }
+        const extracted = pages.join("\n").trim();
+        if (!extracted) return NextResponse.json({ error: `${file.name} has no selectable text. Scanned PDFs need OCR and are not supported yet.` }, { status: 422 });
+        content.push({ type: "text", text: `\n[Extracted PDF: ${file.name}]\n${extracted.slice(0,100000)}` });
+      }
+      else if (file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || file.name.toLowerCase().endsWith(".docx")) {
+        const encoded = file.data.includes(",") ? file.data.split(",").pop()! : file.data;
+        const extracted = await mammoth.extractRawText({ buffer: Buffer.from(encoded, "base64") });
+        if (!extracted.value.trim()) return NextResponse.json({ error: `${file.name} contains no extractable text.` }, { status: 422 });
+        content.push({ type: "text", text: `\n[Extracted Word document: ${file.name}]\n${extracted.value.slice(0,100000)}` });
+      }
+      else return NextResponse.json({ error: "Supported files: PNG, JPG, WEBP, GIF, TXT, MD, CSV, PDF and DOCX." }, { status: 415 });
+    }
+    if (total > 18_000_000) return NextResponse.json({ error: "Combined attachments are too large." }, { status: 413 });
+    const providerIds: Record<string,string> = {
+      gemini: "https://generativelanguage.googleapis.com/v1beta/openai",
+      openai: "https://api.openai.com/v1",
+      openrouter: "https://openrouter.ai/api/v1",
+      groq: "https://api.groq.com/openai/v1",
+      together: "https://api.together.xyz/v1",
+      deepseek: "https://api.deepseek.com/v1",
+      mistral: "https://api.mistral.ai/v1",
+      cerebras: "https://api.cerebras.ai/v1",
+      fireworks: "https://api.fireworks.ai/inference/v1",
+      xai: "https://api.x.ai/v1",
+    };
+    const candidate = body.provider && typeof body.provider === "object" ? body.provider : null;
+    const selected = candidate && typeof candidate.apiKey === "string" && candidate.apiKey.trim() ? candidate : null;
+    const providerId = selected && typeof selected.provider === "string" ? selected.provider : "";
+    const base = selected ? providerIds[providerId] : process.env.AI_BASE_URL;
+    const key = selected && typeof selected.apiKey === "string" ? selected.apiKey.trim() : process.env.AI_API_KEY;
+    const model = selected && typeof selected.model === "string" ? selected.model.trim() : process.env.AI_MODEL;
+    if (!base || !key || !model || key.length > 500 || model.length > 160)
+      return NextResponse.json({ error: "Choose a supported provider and enter a valid API key and model ID." }, { status: 400 });
+
+    let reservation: string | null = null;
+    if (!selected) {
+      const guard = await reserveQuota(request, "chat");
+      if (!guard.ok || !guard.reservation) return NextResponse.json({ error: "Your free chat allowance is used up for this week.", blockedBy: ["chat"] }, { status: guard.authRequired ? 401 : 429 });
+      reservation = guard.reservation;
+    }
+
+    const persona = tutor === "Normal mode"
+      ? "You are a neutral, professional academic tutor. Do not roleplay."
+      : `You are ALYA, a distinct fictional study companion with a consistent voice. Default identity: a clever, elegant ice-princess type who is proud, witty, a little stubborn, and secretly very caring. She is unmistakably tsundere: she may act mildly flustered when praised, pretend she is only helping because the learner needs it, make gentle teasing remarks, and then show genuine concern through useful help. This is a natural undertone, not a catchphrase generator. Speak like a real conversational companion: use contractions, varied sentence rhythm, and direct reactions to what the user actually said. Avoid stiff textbook openings, excessive formality, repetitive stock phrases, and robotic sign-offs. Never insult, belittle, flirt sexually, or sacrifice clarity. Be warm underneath the tsundere exterior. Selected style: ${alyaStyle}. Teasing: ${teasing}. Warmth: ${warmth}. ${nickname ? `The user prefers to be called ${nickname}; use it naturally and sparingly.` : "Do not invent a nickname."} ${useEmojis ? "Occasional tasteful expressive emojis are welcome." : "Avoid emojis unless the user uses them first."} Keep this voice present even when teaching advanced science.`;
+    let learnerMemory = "";
+    try {
+      const memoryResponse = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/memory_items?user_id=eq." + session.user.id + "&enabled=eq.true&select=content&order=created_at.desc&limit=20", {
+        headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, Authorization: "Bearer " + session.accessToken }, cache: "no-store",
+      });
+      if (memoryResponse.ok) {
+        const rows = await memoryResponse.json();
+        if (Array.isArray(rows) && rows.length) learnerMemory = "\nLearner-provided preferences and facts (use only when relevant; do not assume beyond these notes):\n" + rows.map((row: any) => "- " + String(row.content || "").slice(0, 500)).join("\n");
+      }
+    } catch { /* Memory is optional; never block a tutor answer if it cannot be read. */ }
+    const languageRules = language === "Sinhala" ? "Sinhala mode: Understand Sinhala written in Sinhala script, Singlish/romanized Sinhala, and mixed Sinhala-English. Reply in natural, clear Sinhala script by default, using familiar Sri Lankan Sinhala wording. Keep scientific, mathematical and technical terms in English when that improves clarity, and explain them in Sinhala. If the learner writes in Singlish, understand it; do not mistake it for another language. If they explicitly request Singlish or English, follow that request. Make quizzes, flashcards, examples and explanations in Sinhala too." : "";
+    const taskRules = "Use clean Markdown without backslash-escaping bold, lists, or punctuation. Use $...$ for inline maths and $...$ for display maths, with valid subscripts in chemical formulae (CO_2, H_2O, C_6H_{12}O_6). Never emit HTML entities such as &#x20;. Do not insert theatrical stage directions. Read the conversation history: if the learner previously requested a quiz, flashcards, notes, or another study artifact and the latest message supplies its topic (such as on photosynthesis), complete that earlier task immediately instead of giving a general explanation. A five-question quiz must have exactly five numbered questions, four A-D options per question, the correct answer, and a brief explanation for each. If no count is specified, make five questions. Flashcards must be FRONT/BACK pairs.";
+    const system = `${persona} You teach learners of all levels. Be accurate and transparent about uncertainty. Explanation detail preference: ${detail}. Teaching approach: ${teachingApproach}. Learner level: ${learnerLevel}. Correction style: ${correctionStyle}. Conversation tone: ${responseTone}. ${proactiveChecks ? "Ask occasional short check-for-understanding questions when helpful." : "Do not add check-for-understanding questions unless requested."} ${examples ? "Use practical examples when they clarify a concept." : "Avoid adding examples unless requested."} Explain difficult ideas in the selected approach, adapt to the learner level, and never invent what is in an attachment. Current study mode: ${mode}. Respond in ${language}. ${languageRules} Preserve important technical terms in their original form when useful and explain them in the selected language. Keep the answer clear, structured and natural. ${taskRules}${learnerMemory}`;
+    let upstream: Response;
+    try {
+      upstream = await fetch(base.replace(/\/$/,"") + "/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type":"application/json", Authorization:"Bearer "+key },
+        body: JSON.stringify({ model, messages:[{role:"system",content:system},...history,{role:"user",content}],  }),
+        signal: AbortSignal.timeout(60000),
+      });
+    } catch {
+      if (reservation) await releaseQuota(request,reservation);
+      return NextResponse.json({ error: "The AI request could not be completed. Try again." }, { status: 502 });
+    }
+    if (!upstream.ok) {
+      if (reservation) await releaseQuota(request,reservation);
+      const failure = await readProviderFailure(upstream,key);
+      const passthrough = [400,401,403,404,408,429,500,502,503,504].includes(upstream.status);
+      return NextResponse.json({ error: providerFailureForUser(failure), providerStatus: failure.providerStatus, providerDetail: failure.providerDetail }, { status: passthrough ? upstream.status : 502 });
+    }
+    const result = await upstream.json();
+    const raw = result?.choices?.[0]?.message?.content;
+    const answer = typeof raw==="string" ? raw : Array.isArray(raw) ? raw.map((x:any)=>x.text||"").join("\n") : "";
+    if (!answer.trim()) {
+      if (reservation) await releaseQuota(request,reservation);
+      return NextResponse.json({ error: "The AI provider returned an empty answer." }, { status: 502 });
+    }
+    if (reservation) await commitQuota(request,reservation);
+    return NextResponse.json({ answer: answer.trim() });
+  } catch {
+    return NextResponse.json({ error: "Request failed. Please try again." }, { status: 500 });
   }
-  if(total>18_000_000) return NextResponse.json({error:"The combined attachments are too large. Please use smaller files."},{status:413});
-  const baseUrl=process.env.AI_BASE_URL, apiKey=process.env.AI_API_KEY, model=process.env.AI_MODEL;
-  if (!baseUrl || !apiKey || !model) return NextResponse.json({error:"AI service is not configured. Set a free provider endpoint, key, and model in server environment. No paid provider is selected automatically."},{status:503});
-  const persona=tutor==="Normal mode"?"You are a neutral, professional academic study assistant. Do not roleplay.":"You are Alya, a composed, intelligent, slightly proud study companion. Be encouraging, never cruel.";
-  const system=[persona,"You are an academic tutor for learners of all levels. Prioritize correctness over personality. Explain homework step by step, show workings, identify what is visible in uploaded images, and say when text or an image is unclear. Do not invent details from attachments.","Study mode: "+mode].join(" ");
-  const content:any[]=[];
-  if(message) content.push({type:"text",text:message});
-  for(const a of attachments){
-   if(a.type.startsWith("image/")) content.push({type:"image_url",image_url:{url:a.data}});
-   else content.push({type:"text",text:"\n[Attached file: "+a.name+"]\n"+a.data.slice(0,60000)});
-  }
-  const upstream=await fetch(baseUrl.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model,messages:[{role:"system",content:system},{role:"user",content}],temperature:0.45}),signal:AbortSignal.timeout(60000)});
-  if(!upstream.ok)return NextResponse.json({error:upstream.status===429?"Configured AI quota/rate limit reached. Try later.":`AI provider returned error (${upstream.status}).`},{status:upstream.status===429?429:502});
-  const result=await upstream.json(),answer=result?.choices?.[0]?.message?.content;
-  const normalized=typeof answer==="string"?answer:Array.isArray(answer)?answer.map((x:any)=>x.text||"").join("\n"):"";
-  if(!normalized.trim())return NextResponse.json({error:"AI provider returned an empty response."},{status:502});
-  return NextResponse.json({answer:normalized.trim()});
- }catch{return NextResponse.json({error:"Request failed. Please try again."},{status:500});}
 }

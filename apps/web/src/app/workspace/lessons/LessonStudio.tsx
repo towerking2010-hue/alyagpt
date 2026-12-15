@@ -24,7 +24,7 @@ export default function LessonStudio(){
   window.speechSynthesis.cancel();const current=lesson.slides[index];const utterance=new SpeechSynthesisUtterance(current.narration||current.body);utterance.lang=({"English":"en-US","Sinhala":"si-LK","Tamil":"ta-LK","Japanese":"ja-JP","Spanish":"es-ES","French":"fr-FR","German":"de-DE","Hindi":"hi-IN"} as Record<string,string>)[lesson.language]||"en-US";utterance.rate=0.94;
   utterance.onend=()=>{if(index<lesson.slides.length-1){setSlide(index+1);setTimeout(()=>say(index+1),350);}else setPlaying(false);};utterance.onerror=()=>setPlaying(false);setPlaying(true);window.speechSynthesis.speak(utterance);
  }
- function play(){if(!lesson)return;if(playing){if(window.speechSynthesis?.speaking){window.speechSynthesis.pause();setPlaying(false);}else say(slide);return;}say(slide);}
+ function play(){if(!lesson)return;const synth=window.speechSynthesis;if(synth.paused){synth.resume();setPlaying(true);return;}if(synth.speaking){synth.pause();setPlaying(false);return;}say(slide);}
  function choose(item:Lesson){stop();setLesson(item);setSlide(0);setAnswerOpen(false);}
  const current=lesson?.slides[slide];
  return <div className={"lessonStudio "+(dark?"dark":"light")}>
@@ -37,7 +37,7 @@ export default function LessonStudio(){
    <div className="lessonPlayerTop"><div><div className="lessonEyebrow">YOUR LESSON</div><h3>{lesson.title}</h3><p>{lesson.summary}</p></div><button onClick={stop}>Stop narration</button></div>
    <div className="lessonProgress"><span>Slide {slide+1} of {lesson.slides.length}</span><div><i style={{width:((slide+1)/lesson.slides.length*100)+"%"}}/></div></div>
    <article className="lessonSlide"><div className="lessonSlideIndex">LESSON {String(slide+1).padStart(2,"0")}</div><h2>{current.heading}</h2><p className="lessonBody">{current.body}</p>{current.visual&&<div className="lessonVisual"><b>Visual guide</b><p>{current.visual}</p></div>}{current.keyPoint&&<div className="lessonKeyPoint"><b>Remember this</b><p>{current.keyPoint}</p></div>}{current.checkQuestion&&<div className="lessonCheck"><b>Quick check</b><p>{current.checkQuestion}</p><button onClick={()=>setAnswerOpen(v=>!v)}>{answerOpen?"Hide answer":"Reveal answer"}</button>{answerOpen&&<p className="lessonAnswer">{current.answer}</p>}</div>}</article>
-   <div className="lessonControls"><button disabled={slide===0} onClick={()=>{stop();setSlide(v=>Math.max(0,v-1));setAnswerOpen(false);}}>← Previous</button><button className="lessonPlay" onClick={play}>{playing?"Pause narration":"▶ Play narration"}</button><button disabled={slide===lesson.slides.length-1} onClick={()=>{stop();setSlide(v=>Math.min(lesson.slides.length-1,v+1));setAnswerOpen(false);}}>Next →</button></div>
+   <div className="lessonControls"><button disabled={slide===0} onClick={()=>{stop();setSlide(v=>Math.max(0,v-1));setAnswerOpen(false);}}>← Previous</button><button className="lessonPlay" onClick={play}>{playing?"Pause narration":window.speechSynthesis?.paused?"Resume narration":"▶ Play narration"}</button><button disabled={slide===lesson.slides.length-1} onClick={()=>{stop();setSlide(v=>Math.min(lesson.slides.length-1,v+1));setAnswerOpen(false);}}>Next →</button></div>
    <p className="lessonDisclosure">This is an AI-generated narrated slide lesson using your browser's speech engine, not a rendered MP4 video. Slides and lesson content are saved; voice availability depends on your device and selected language.</p>
   </section>}
  </div>;

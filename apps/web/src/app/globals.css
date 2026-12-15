@@ -24,3 +24,63 @@
 
 /* Wider, calmer ChatGPT-style study workspace */
 .app{grid-template-columns:248px minmax(0,1fr)}.main{height:100dvh;min-height:0}.conversation{min-height:0}.messages,.composerWrap{width:min(1120px,94%)}.messages{padding:42px 0 32px}.markdownContent{font-size:15px;line-height:1.85}.message{gap:16px;margin-bottom:34px}.messageBody{max-width:100%}.composerWrap{padding-bottom:20px}.composer{box-shadow:0 8px 28px #0000000b}.personalizePanel{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);display:flex;flex-direction:column;gap:12px}.personalizePanel h3{margin:0;font:650 16px Manrope}.personalizePanel p{margin:0}.personalizePanel .providerField input,.personalizePanel .providerField select{width:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:inherit}.personalizePanel .providerRemember{display:flex;align-items:center;gap:8px;font-size:13px}.personalizePanel .muted{line-height:1.6}@media(min-width:1500px){.messages,.composerWrap{width:min(1200px,92%)}}@media(max-width:760px){.messages,.composerWrap{width:94%}.messages{padding-top:24px}.markdownContent{font-size:14px}}
+
+
+/* Chat-first composer: keep the input docked and give the conversation the space. */
+@media(min-width:761px){
+  .welcome{padding:14px 0;width:min(680px,90%)}
+  .heroAvatar{width:76px;height:76px;margin-bottom:12px;font-size:42px}
+  .welcome h1{font-size:clamp(23px,2.5vw,29px)}
+  .welcome p{margin:7px 0}
+  .suggestions{margin-top:16px}
+  .composerWrap{width:min(1120px,94%);padding:8px 0 12px}
+  .modeRow{margin-bottom:7px}
+  .composer{border-radius:22px;padding:12px 16px 11px}
+  .composer textarea{min-height:58px;max-height:190px;resize:none;font-size:14px}
+  .conversation{overscroll-behavior:contain}
+}
+@media(max-width:760px){
+  .app{display:block;min-height:100dvh;padding-bottom:62px}
+  .sidebar{position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;height:58px;padding:5px 7px;display:flex;flex-direction:row;align-items:center;justify-content:space-around;border-right:0;border-top:1px solid var(--line);padding-bottom:max(5px,env(safe-area-inset-bottom));}
+  .sidebar .brand,.sidebar .historyLabel,.sidebar .history,.sidebar .localLabel{display:none}
+  .sidebar>.nav,.sidebar .bottomNav .nav{display:flex;flex:1;min-width:0;height:46px;align-items:center;justify-content:center;padding:5px 2px;margin:0;text-align:center;font-size:10px;white-space:nowrap}
+  .sidebar .bottomNav{display:contents}
+  .sidebar .nav.primary{background:transparent}
+  .main{height:calc(100dvh - 62px);min-height:0;width:100%}
+  .topbar{height:54px;padding:0 12px}
+  .topbar .plan{font-size:10px;padding:7px 10px}
+  .conversation{min-height:0;padding-bottom:4px}
+  .welcome{width:92%;padding:14px 0;margin:auto}
+  .heroAvatar{width:68px;height:68px;margin-bottom:12px}
+  .welcome h1{font-size:23px}
+  .welcome p{font-size:12px;margin:7px 0}
+  .suggestions{gap:6px;margin-top:14px}
+  .suggestions button{padding:8px 10px;font-size:10px}
+  .messages,.composerWrap{width:calc(100% - 22px)}
+  .messages{padding:18px 0 20px}
+  .message{gap:9px;margin-bottom:23px}
+  .messageAvatar{width:28px;height:28px}
+  .messageAvatar img{width:28px;height:28px}
+  .markdownContent{font-size:14px;line-height:1.72}
+  .composerWrap{padding:6px 0 8px}
+  .modeRow{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;padding-bottom:3px;margin-bottom:6px}
+  .modeRow::-webkit-scrollbar{display:none}
+  .modeRow button{flex:0 0 auto;padding:7px 10px;font-size:10px}
+  .composer{border-radius:19px;padding:10px 11px 9px}
+  .studyTools{gap:6px;margin-bottom:7px}
+  .studyTools button,.attachButton{padding:7px 9px;font-size:10px}
+  .composer textarea{display:block;min-height:54px;max-height:150px;resize:none;font-size:14px;line-height:1.5}
+  .composerFoot{align-items:center}
+  .composerTools{gap:6px}
+  .composerTools small{display:none}
+  .composerFoot>button{min-width:40px;min-height:40px;border-radius:50%}
+  .disclaimer{font-size:8px;padding-top:5px}
+  .drawer{height:calc(100dvh - env(safe-area-inset-top));padding:16px}
+}
+@media(max-width:420px){
+  .sidebar>.nav,.sidebar .bottomNav .nav{font-size:9px}
+  .topbar .avatarImage{width:32px;height:32px}
+  .welcome h1{font-size:21px}
+  .composerTools .attachButton{padding:7px 8px}
+  .composer{padding:9px}
+}

@@ -336,3 +336,41 @@
  .disclaimer{position:fixed!important;left:8px!important;right:8px!important;bottom:5px!important;font-size:8px!important}
  .drawer{z-index:40!important}
 }
+
+
+/* Accessibility and usability layer */
+.srOnly{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+:where(button,a,input,textarea,select,[tabindex]):focus-visible{outline:3px solid #79a9ff!important;outline-offset:3px!important;z-index:2}
+button,a,input,textarea,select{touch-action:manipulation}
+button:disabled{cursor:not-allowed;opacity:.55}
+.sidebar .nav,.sidebar .historyItem,.bottomNav button{min-height:42px!important}
+.composer textarea{font:inherit;line-height:1.6}
+.composer textarea::placeholder{color:var(--muted);opacity:1}
+.attachButton{cursor:pointer}
+.attachButton input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.accessibilityPanel{padding:16px;margin:14px 0;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+.accessibilityPanel h3{margin:0 0 6px;font-size:15px}
+.accessibilityPanel .providerField{margin-top:12px}
+.accessibilityPanel .providerRemember{min-height:42px;display:flex;align-items:center;gap:10px}
+.accessibilityPanel input[type=checkbox]{width:20px;height:20px;accent-color:#668edc;flex:0 0 auto}
+.app.text-large .markdownContent,.app.text-large .messageBody{font-size:17px!important}
+.app.text-large .markdownContent{line-height:1.85!important}
+.app.text-extra .markdownContent,.app.text-extra .messageBody{font-size:19px!important}
+.app.text-extra .markdownContent{line-height:1.9!important}
+.app.text-large .sidebar .nav,.app.text-extra .sidebar .nav{font-size:15px!important}
+.app.text-extra .composer textarea{font-size:17px!important}
+.app.high-contrast{--muted:#c4c4c4;--line:#777}
+.app.light.high-contrast{--text:#000;--muted:#333;--line:#777}
+.app.high-contrast .markdownContent,.app.high-contrast .nav,.app.high-contrast .historyItem{color:var(--text)!important}
+.app.reduce-motion *, .app.reduce-motion *::before,.app.reduce-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+@media(max-width:760px){
+ .sidebar .nav,.sidebar .historyItem,.sidebar .bottomNav button{min-height:46px!important}
+ .mobileMenu{min-width:44px!important;min-height:44px!important}
+ .composerFoot>button{min-width:44px!important;min-height:44px!important;width:44px!important;height:44px!important}
+ .composerTools .attachButton{min-height:44px!important;display:inline-flex;align-items:center}
+ .composer textarea{font-size:16px!important;min-height:44px!important}
+ .drawer{max-height:calc(100dvh - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain}
+}

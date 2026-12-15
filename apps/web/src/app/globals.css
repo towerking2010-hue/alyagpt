@@ -176,3 +176,66 @@
  .composer{padding:8px}
  .composerTools{gap:3px}
 }
+
+
+/* Reference-inspired Alya chat shell: full desktop rail and slide-out mobile navigation. */
+.mobileMenu{display:none;border:0;background:transparent;color:var(--text);font-size:20px;padding:8px;cursor:pointer}
+.mobileNavScrim{display:none}
+@media(min-width:761px){
+ .app{grid-template-columns:260px minmax(0,1fr)}
+ .sidebar{height:100dvh;position:sticky;top:0;width:auto;display:flex;flex-direction:column;padding:12px 14px;z-index:4}
+ .brand{padding:7px 8px 22px}
+ .nav{justify-content:flex-start;text-align:left;font-size:13px;padding:11px 12px}
+ .history{display:flex;flex-direction:column;overflow:auto;min-height:0}
+ .historyItem{display:block;text-align:left}
+ .bottomNav{margin-top:auto}
+ .main{display:flex;flex-direction:column;min-width:0;height:100dvh}
+ .topbar{flex-shrink:0;display:flex;align-items:center}
+ .conversation{flex:1;min-height:0;display:flex;flex-direction:column}
+ .welcome{margin:auto;width:min(760px,calc(100% - 48px));padding:20px 0}
+ .heroAvatar{width:116px;height:116px;margin:0 auto 18px}
+ .welcome h1{font-size:30px}
+ .welcome p{display:none}
+ .suggestions{display:none}
+ .composerWrap{flex-shrink:0;width:min(780px,calc(100% - 48px));padding:8px 0 16px}
+ .modeRow{display:none}
+ .composer{border-radius:26px;padding:12px 16px 10px;background:var(--panel);border:1px solid var(--line);box-shadow:none}
+ .composer textarea{min-height:34px;max-height:180px;resize:none}
+ .studyTools{display:flex;gap:6px;margin:0 0 5px}
+ .studyTools button{font-size:10px;padding:5px 9px}
+}
+@media(max-width:760px){
+ .app{display:block;min-height:100dvh;padding:0}
+ .mobileMenu{display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px}
+ .topbar{display:flex;align-items:center;gap:8px;padding:0 12px}
+ .topbar .tutorSelect{flex:1}
+ .sidebar{position:fixed;z-index:20;left:0;top:0;bottom:0;right:auto;width:min(300px,84vw);height:100dvh;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:14px;background:var(--panel);border-right:1px solid var(--line);border-top:0;transform:translateX(-105%);transition:transform .22s ease;box-shadow:12px 0 36px #0005}
+ .sidebar.mobile-open{transform:translateX(0)}
+ .sidebar .brand{display:flex;align-items:center;gap:12px;padding:6px 5px 22px}
+ .sidebar .brand span{display:block}
+ .sidebar .collapse{display:inline-flex;margin-left:auto}
+ .sidebar .nav{display:flex;flex:0 0 auto;justify-content:flex-start;min-height:44px;height:auto;padding:10px 12px;font-size:13px;text-align:left}
+ .sidebar .historyLabel{display:block;padding:22px 12px 7px}
+ .sidebar .history{display:flex;flex:1;flex-direction:column;overflow:auto;min-height:60px}
+ .sidebar .historyItem{display:block;text-align:left;font-size:12px;padding:10px 12px}
+ .sidebar .bottomNav{display:flex;flex-direction:column;margin-top:auto}
+ .sidebar .localLabel{display:block}
+ .mobileNavScrim{display:block;position:fixed;inset:0;background:#0008;border:0;z-index:19}
+ .main{height:100dvh;min-height:0;width:100%;padding:0}
+ .topbar{height:56px}
+ .conversation{height:calc(100dvh - 56px - 150px);min-height:180px;overflow-y:auto}
+ .welcome{width:92%;padding:20px 0;margin:auto}
+ .heroAvatar{width:96px;height:96px;margin:0 auto 16px}
+ .welcome h1{font-size:24px}
+ .welcome p,.suggestions{display:none}
+ .messages{width:calc(100% - 28px);padding:18px 0 28px}
+ .composerWrap{position:sticky;bottom:0;width:calc(100% - 22px);padding:8px 0 max(12px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 12%)}
+ .modeRow{display:none}
+ .composer{border-radius:24px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);box-shadow:none}
+ .composer textarea{min-height:42px;max-height:140px;font-size:14px;resize:none}
+ .studyTools{display:flex;gap:5px;margin:0 0 5px}
+ .studyTools button{font-size:10px;padding:5px 8px}
+ .composerTools .attachButton{font-size:11px;padding:6px 8px}
+ .composerFoot>button{width:36px;height:36px}
+ .disclaimer{font-size:9px}
+}

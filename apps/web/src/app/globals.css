@@ -467,3 +467,8 @@ button:disabled{cursor:not-allowed;opacity:.55}
 }
 @media(max-width:390px){.welcome h1{font-size:24px!important}.suggestions button{min-height:48px!important}.composerTools .attachButton{padding:5px 6px!important}}
 @media(prefers-reduced-motion:reduce){.app *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+.workspacePage{--bg:#111214;--panel:#191b1f;--panel2:#22252b;--line:#30343b;--text:#f4f5f7;--muted:#a3a9b4}
+.workspacePage.light{--bg:#f5f6f8;--panel:#fff;--panel2:#eef0f4;--line:#e0e3e8;--text:#20242b;--muted:#68717e}
+.workspacePage input:focus-visible,.workspacePage button:focus-visible,.workspacePage a:focus-visible{outline:3px solid #83a9e5;outline-offset:3px}
+@media(max-width:650px){.workspacePage>section>div[style*="grid-template-columns: minmax"]{grid-template-columns:1fr!important}.workspacePage header{height:58px!important;margin-bottom:24px!important}}

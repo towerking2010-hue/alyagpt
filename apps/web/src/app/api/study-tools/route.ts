@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requestUser } from "@/lib/supabaseAuth";
 import { reserveQuota, commitQuota, releaseQuota } from "@/lib/quotaStore";
+import { readProviderFailure, providerFailureForUser } from "@/lib/aiProvider";
 
 export const runtime = "nodejs";
 const PROVIDER_ENDPOINTS: Record<string,string> = {
@@ -50,7 +51,12 @@ export async function POST(request: Request) {
     try {
       response=await fetch(base.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify({model,temperature:0.25,response_format:{type:"json_object"},messages:[{role:"system",content:"You are an accurate educational assessment designer. Respond in "+language+". If Sinhala, use natural Sri Lankan Sinhala script, understand Singlish/romanized Sinhala and mixed Sinhala-English, and write quiz questions, choices, explanations, and flashcards in Sinhala. Keep technical terms in English where clearer. "+schema},{role:"user",content:"Create "+kind+" from this material:\n"+topic}]}),signal:AbortSignal.timeout(60000)});
     } catch { if (reservation) await releaseQuota(request,reservation); return NextResponse.json({error:"The AI request could not be completed."},{status:502}); }
-    if(!response.ok){if (reservation) await releaseQuota(request,reservation);return NextResponse.json({error:"The AI provider could not generate this set."},{status:502});}
+    if(!response.ok){
+      if (reservation) await releaseQuota(request,reservation);
+      const failure=await readProviderFailure(response,key);
+      const passthrough=[400,401,403,404,408,429,500,502,503,504].includes(response.status);
+      return NextResponse.json({error:providerFailureForUser(failure),providerStatus:failure.providerStatus,providerDetail:failure.providerDetail},{status:passthrough?response.status:502});
+    }
     const data=await response.json();let raw=data?.choices?.[0]?.message?.content;
     if(typeof raw!=="string"){if (reservation) await releaseQuota(request,reservation);return NextResponse.json({error:"AI returned no study content."},{status:502});}
     raw=raw.replace(/^\s*```(?:json)?/i,"").replace(/```\s*$/,"").trim();

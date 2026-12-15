@@ -144,3 +144,38 @@ Limitations:
 - AI generation requires a configured compatible provider and available quota; no free unlimited AI is promised.
 - API currently lacks account authentication, per-user rate limiting, and abuse protection. Do not publicly deploy until those are implemented.
 - Build/test workflow must pass before this milestone is considered validated.
+
+
+## Delivery log — 15 December 2026: Alya 3.0 workspace redesign
+
+Committed to `feat/alyagpt-persistent-data-schema`:
+- Reworked the desktop shell with a wider navigation rail, clearer visual hierarchy, a more spacious welcome state, suggestion cards, visible study-mode controls, and a redesigned composer.
+- Reworked the mobile shell with a dedicated compact header, slide-out navigation, vertically stacked suggestion cards, thumb-friendly composer controls, and responsive spacing.
+- Added first-class navigation entries for Study Library, Study Planner, Progress, and Video Lessons instead of leaving the Practice Lab as the only visible study destination.
+- Added a Study Library page that surfaces locally saved notes and practice sets.
+- Added a Study Planner with user-created goals and a working 25-minute focus timer; planner data is stored in the browser.
+- Added a Progress page with transparent counts from locally saved chats, notes, practice sets, completed goals and focus sessions. It explicitly does not claim cloud analytics or mastery tracking.
+- Added a Video Lessons destination that clearly explains that video generation/playback is not connected yet rather than showing fake lesson content.
+- Preserved existing chat, file attachment, tutor/personality, language, notes, memory, provider settings, accessibility, quiz and flashcard flows.
+
+### Still missing — do not describe as complete
+
+| Feature | Current status |
+|---|---|
+| Multi-tutor roster and group teaching | Not implemented; only Alya and Normal mode are selectable |
+| Real tutor voice calls | Not implemented; browser speech input/output is not a live voice-call experience |
+| AI video generation, captions, playback and saved replays | Not implemented; Video Lessons page is an honest placeholder |
+| Curated video discovery | Not implemented |
+| OCR for scanned homework photos/PDFs | Not implemented; text-based PDF extraction and image attachments only |
+| Persistent cross-device study planner and goals | Not implemented; planner is browser-local |
+| Cross-device progress analytics, streaks and mastery tracking | Not implemented; current Progress counts are device-local |
+| Course/module/lesson catalogue and spaced-repetition scheduling | Not implemented |
+| Google sign-in, password recovery and account deletion/export | Not fully implemented/verified |
+| Production-ready quota/entitlement tiers, subscriptions, gift codes | Not implemented |
+| Full end-to-end acceptance tests and Android device verification | Not completed |
+
+### Release verification
+
+- Latest redesign commit: `fd5d91f8244ce486d379b9ca5e8fe4a3145103d2`.
+- Vercel Git integration reports a failed check because the team has exceeded its free deployment API rate limit (more than 100 deployments in 24 hours). The deployment could not be created or verified in this pass.
+- Source changes are committed, but the redesigned build is **not confirmed live**. Resume deployment after the Vercel limit resets or the team resolves its plan/rate-limit restriction.

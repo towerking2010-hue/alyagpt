@@ -122,7 +122,7 @@ export async function POST(request: Request) {
       upstream = await fetch(base.replace(/\/$/,"") + "/chat/completions", {
         method: "POST",
         headers: { "Content-Type":"application/json", Authorization:"Bearer "+key },
-        body: JSON.stringify({ model, messages:[{role:"system",content:system},...history,{role:"user",content}], temperature:0.55 }),
+        body: JSON.stringify({ model, messages:[{role:"system",content:system},...history,{role:"user",content}],  }),
         signal: AbortSignal.timeout(60000),
       });
     } catch {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requestUser } from "@/lib/supabaseAuth";
 import { reserveQuota, commitQuota, releaseQuota } from "@/lib/quotaStore";
+import { readProviderFailure, providerFailureForUser } from "@/lib/aiProvider";
 
 export const runtime = "nodejs";
 const PROVIDERS: Record<string,string> = {
@@ -44,7 +45,12 @@ export async function POST(request:Request){
   try{
    upstream=await fetch(base.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify({model:modelId,temperature:0.35,response_format:{type:"json_object"},messages:[{role:"system",content:"You are an expert teacher and educational lesson designer. "+langRule+" The learner level is "+level+". Aim for about "+duration+" minutes. "+schema},{role:"user",content:"Create a narrated slide lesson about:\n"+topic}],max_tokens:5000}),cache:"no-store",signal:AbortSignal.timeout(90000)});
   }catch{if(reservation)await releaseQuota(request,reservation);return NextResponse.json({error:"The lesson provider could not be reached. Try again."},{status:502});}
-  if(!upstream.ok){if(reservation)await releaseQuota(request,reservation);return NextResponse.json({error:upstream.status===429?"The provider has reached its rate limit. Try again later.":"The provider rejected the lesson request. Check the model ID and key."},{status:502});}
+  if(!upstream.ok){
+   if(reservation)await releaseQuota(request,reservation);
+   const failure=await readProviderFailure(upstream,key);
+   const passthrough=[400,401,403,404,408,429,500,502,503,504].includes(upstream.status);
+   return NextResponse.json({error:providerFailureForUser(failure),providerStatus:failure.providerStatus,providerDetail:failure.providerDetail},{status:passthrough?upstream.status:502});
+  }
   const data=await upstream.json();
   const raw=data?.choices?.[0]?.message?.content;
   let parsed:any;

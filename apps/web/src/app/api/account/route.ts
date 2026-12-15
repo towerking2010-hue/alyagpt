@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requestUser } from "@/lib/supabaseAuth";
+import { readProviderFailure, providerFailureForUser } from "@/lib/aiProvider";
 
 export const runtime = "nodejs";
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -73,8 +74,8 @@ export async function POST(request: Request) {
       signal: AbortSignal.timeout(20000),
     });
     if (!response.ok) {
-      const status = response.status;
-      return NextResponse.json({ error: status === 401 || status === 403 ? "The provider rejected this API key. Check the key and its permissions." : status === 404 ? "The model or API endpoint was not found. Check the model ID." : status === 429 ? "The provider is rate-limiting this account or has no available quota." : "The provider could not complete the test (HTTP " + status + ")." }, { status: 502 });
+      const failure = await readProviderFailure(response, apiKey);
+      return NextResponse.json({ error: providerFailureForUser(failure), providerStatus: failure.providerStatus, providerDetail: failure.providerDetail }, { status: 502 });
     }
     const result = await response.json();
     const reply = result?.choices?.[0]?.message?.content;

@@ -236,3 +236,7 @@ Known limitations still open:
 - GitHub Actions run [#49489221794](https://github.com/towerking2010-hue/alyagpt/actions/runs/49489221794) passed for commit `f852ecb9594fbb6e1304c6f3de7eb12bb3d3c2e1`: dependency installation, TypeScript type-check, and Next.js production build all succeeded. The only later branch commit is this documentation update.
 - The branch's Vercel check still reports `Deployment rate limited — retry in 24 hours`. No production deployment or browser/device smoke test is claimed.
 - The feature branch remains in draft PR #1 for review; it has not been merged into `main`.
+
+Additional account ownership improvement:
+- Added an authenticated JSON data export endpoint and an Account settings action to download conversations, messages, notes, memories, study sets, and profile data. Export is scoped by the signed-in user's access token and row-level security.
+- Self-service account deletion is still not implemented; it requires a carefully secured Auth Admin workflow and should not be simulated by merely deleting profile rows.

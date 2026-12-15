@@ -240,3 +240,8 @@ Known limitations still open:
 Additional account ownership improvement:
 - Added an authenticated JSON data export endpoint and an Account settings action to download conversations, messages, notes, memories, study sets, and profile data. Export is scoped by the signed-in user's access token and row-level security.
 - Self-service account deletion is still not implemented; it requires a carefully secured Auth Admin workflow and should not be simulated by merely deleting profile rows.
+
+### Latest source verification — 15 December 2026
+
+- Current branch head `b722bb1421b298cfe3cc7e97c3709e4339563bcd` passed GitHub Actions run [#49489552721](https://github.com/towerking2010-hue/alyagpt/actions/runs/49489552721): dependency installation, TypeScript type-check, and Next.js production build all succeeded.
+- Vercel's status check remains blocked by the free daily deployment allowance. The branch is build-verified, but it is not deployed or browser/device verified.

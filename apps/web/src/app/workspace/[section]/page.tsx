@@ -10,7 +10,8 @@ const titles:Record<string,{eyebrow:string;title:string;desc:string}>={
  library:{eyebrow:"YOUR STUDY SPACE",title:"Your learning library",desc:"Keep your notes, quizzes and flashcard decks together."},
  planner:{eyebrow:"MAKE A PLAN",title:"A study plan that feels doable.",desc:"Set small goals, make time to focus, and keep your momentum."},
  progress:{eyebrow:"YOUR JOURNEY",title:"Progress you can actually see.",desc:"A clear snapshot of the work saved in this study space."},
- lessons:{eyebrow:"LESSON STUDIO",title:"Lesson Studio",desc:"Create narrated slide lessons and keep them in your study library."},\n courses:{eyebrow:"CURATED LEARNING",title:"Explore courses",desc:"Follow structured subject guides, one clear lesson at a time. Course progress is saved on this device."}
+ lessons:{eyebrow:"LESSON STUDIO",title:"Lesson Studio",desc:"Create narrated slide lessons and keep them in your study library."},
+ courses:{eyebrow:"CURATED LEARNING",title:"Explore courses",desc:"Follow structured subject guides, one clear lesson at a time. Course progress is saved on this device."}
 };
 
 const courses=[

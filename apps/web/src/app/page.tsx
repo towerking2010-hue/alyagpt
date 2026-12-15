@@ -36,6 +36,7 @@ export default function Home(){
  useEffect(()=>{bottom.current?.scrollIntoView({behavior:"smooth"});},[chats,active,busy]);
  useEffect(()=>{if(!("speechSynthesis" in window))return;const load=()=>setVoices(window.speechSynthesis.getVoices());load();window.speechSynthesis.onvoiceschanged=load;return()=>{window.speechSynthesis.onvoiceschanged=null;}},[]);
  useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.key==="Escape"){setPanel(null);setMobileNav(false);}};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey);},[]);
+ useEffect(()=>()=>{voiceSessionRef.current=false;voiceRecognitionRef.current?.stop?.();if("speechSynthesis"in window)window.speechSynthesis.cancel();},[]);
  const current=chats.find(c=>c.id===active);
  const visible=useMemo(()=>chats.filter(c=>c.title.toLowerCase().includes(search.toLowerCase())||c.messages.some(m=>m.content.toLowerCase().includes(search.toLowerCase()))),[chats,search]);
  function newChat(){const id=uid();setChats(v=>[{id,title:"New chat",updated:stamp(),messages:[]},...v]);setActive(id);setPanel(null);setNotice("");}
